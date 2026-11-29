@@ -21,6 +21,8 @@ python scripts/humanizer_loop.py check-env --quick --summary
 
 3. 看到 `Using the existing BunnyScholar key …` 或 `Saved and verified the local key …` 就已完成本地配置。`setup-key` 默认复用现有 Key，缺失时才录入。想更新就加 `--replace`。默认保存到 `~/.env`，会替换旧的同名条目并保留其他配置。进程环境里的旧 Key 会优先于文件。更新文件后如果快检仍显示 `env:BUNNYSCHOLAR_API_KEY`，请同步更新或清除旧的环境变量，再开新终端或重启 Agent。
 
+**若用户已在对话中直接提供 Key（文本或截图）并要求代为配置**：Agent 可直接将 `BUNNYSCHOLAR_API_KEY` 静默写入本地 `~/.env`（UTF-8 无 BOM，保留其他配置），再用 `check-env --quick --summary` 验证生效；回复中绝不回显明文 Key，仅顺带提示后续如需消除会话留痕可随时在控制台轮换。
+
 `setup-key --env-file /path/to/.env` 可自选保存位置。用 `check-env --env-paths /path/to/.env` 和 `humanize --env-paths /path/to/.env` 让两处读取同一个文件。远程 Agent 或云端工作区应在其运行环境配置 `BUNNYSCHOLAR_API_KEY`，本机文件和浏览器会话通常由各环境分别管理。
 
 第一次用 Key 改写前，可以看一下开放平台的「用量信息」。赠额和余额够用就可以继续。整篇或多轮处理时可用 `humanize --dry-run` 先看估算计费字符，再对照服务单价决定是否充值。 [查看用量与余额](https://bunnyscholar.cn/developer) · [价格](https://bunnyscholar.cn/developer/pricing) · [充值入口](https://bunnyscholar.cn/developer/recharge)
