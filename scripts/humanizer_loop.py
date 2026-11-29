@@ -429,7 +429,10 @@ def setup_api_key(env_file: Path) -> Dict[str, Any]:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
-            key = getpass.getpass(f"Paste {API_KEY_NAME} (input hidden), then press Enter: ").strip()
+            key = getpass.getpass(
+                f"Paste {API_KEY_NAME} (hidden input - blank screen is normal, paste once & press Enter / "
+                "粘贴后不显示字符属正常现象，粘贴一次直接按回车): "
+            ).strip()
     except getpass.GetPassWarning as exc:
         raise CliError("This terminal cannot hide input. Run setup-key in a local terminal.") from exc
     except (EOFError, KeyboardInterrupt) as exc:
