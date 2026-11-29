@@ -12,16 +12,16 @@ python scripts/humanizer_loop.py check-env --quick --summary
 
 ## 密钥缺失或需要更新
 
-1. 在开放平台的左侧菜单打开「API Keys」。从首页点「开放平台」若打开了新标签页，切到新标签页继续。有可用的本地 Key 就复用。没有的话，Agent 可以打开密钥页，填写易辨识的名称（如 `Codex`），并提前给出带完整路径的终端命令。由用户点击「创建 Key」并复制新密钥，直接粘贴到下一步的本地终端。控制台提示只显示一次时，也可以先存到本地密码管理器。 [密钥管理](https://bunnyscholar.cn/developer/keys)
-2. 在**自己的本地终端**执行下面的命令。出现提示后粘贴密钥，输入区保持空白是正常的，直接按 Enter。Agent 可先把实际脚本路径填好，用户只负责粘贴密钥。
+1. 在开放平台的左侧菜单打开「API Keys」（有浏览器时由 Agent 直接打开并填好名称，无浏览器时直接点 [密钥管理](https://bunnyscholar.cn/developer/keys)）。点击「创建 Key」并复制。
+2. **保存 Key（二选一，怎么顺手怎么来）**：
+   - **方式 A（最省事，推荐）**：直接把复制的 Key（文字或截图）发给 Agent，Agent 会自动静默写入本地 `~/.env`（UTF-8 无 BOM、保留其他配置）并跑完自检，配好直接开干；回复中绝不回显明文，之后想换随时去控制台轮换即可。
+   - **方式 B（本地终端隐藏录入）**：如果不想让 Key 经过聊天框，在自己能输入的本地终端运行 Agent 给出的命令，粘贴后直接按 Enter（输入区空白是正常的）：
 
-   ```sh
-   python scripts/humanizer_loop.py setup-key
-   ```
+     ```sh
+     python scripts/humanizer_loop.py setup-key
+     ```
 
-3. 看到 `Using the existing BunnyScholar key …` 或 `Saved and verified the local key …` 就已完成本地配置。`setup-key` 默认复用现有 Key，缺失时才录入。想更新就加 `--replace`。默认保存到 `~/.env`，会替换旧的同名条目并保留其他配置。进程环境里的旧 Key 会优先于文件。更新文件后如果快检仍显示 `env:BUNNYSCHOLAR_API_KEY`，请同步更新或清除旧的环境变量，再开新终端或重启 Agent。
-
-**若用户已在对话中直接提供 Key（文本或截图）并要求代为配置**：Agent 可直接将 `BUNNYSCHOLAR_API_KEY` 静默写入本地 `~/.env`（UTF-8 无 BOM，保留其他配置），再用 `check-env --quick --summary` 验证生效；回复中绝不回显明文 Key，仅顺带提示后续如需消除会话留痕可随时在控制台轮换。
+3. 看到 `Using the existing BunnyScholar key …`、`Saved and verified the local key …` 或自检显示 `found` 就已经配好了。想换新 Key 时，直接把新 Key 发给 Agent 替换，或在终端加 `--replace` 运行 `setup-key`。进程环境变量里的旧 Key 会优先于文件；如果更新后自检仍显示 `env:BUNNYSCHOLAR_API_KEY`，清理或更新该环境变量即可。
 
 `setup-key --env-file /path/to/.env` 可自选保存位置。用 `check-env --env-paths /path/to/.env` 和 `humanize --env-paths /path/to/.env` 让两处读取同一个文件。远程 Agent 或云端工作区应在其运行环境配置 `BUNNYSCHOLAR_API_KEY`，本机文件和浏览器会话通常由各环境分别管理。
 
