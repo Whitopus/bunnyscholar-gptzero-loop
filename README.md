@@ -5,7 +5,7 @@
 
 # BunnyScholar × GPTZero Loop
 
-面向 AI Agent 的 Bunny学术（BunnyScholar）× GPTZero 降 AI 率助手：段落改写、报告复核导出、无损写回 Word
+面向 AI Agent 的 Bunny学术（BunnyScholar）× GPTZero 学术润色与复核助手：段落改写、忠实度核对、报告导出、无损写回 Word
 
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue)](#install)
@@ -31,7 +31,7 @@
 > **最省事的安装方式是把这句话发给支持本地 Skills 的 Agent。**
 
 ```text
-请安装 https://github.com/Whitopus/bunnyscholar-gptzero-loop 到当前客户端的 Skills 目录，然后运行快速自检。优先复用我已有的 Key。如果缺 Key，请先打开 BunnyScholar 官网引导我登录，再告诉我去哪创建 Key，并给我一条带完整脚本路径的配置命令。
+请将 https://github.com/Whitopus/bunnyscholar-gptzero-loop 安装到当前客户端的 Skills 目录并运行快速自检（若无 Git 或网络受限，请直接告诉我目标目录路径以便手动解压 Releases 包）。优先复用我已有的 Key；若缺 Key，请提供 BunnyScholar 登录与创建 Key 的指引（有浏览器可直接打开），并给我一条带完整脚本路径的 setup-key 命令。
 ```
 
 <details>
@@ -49,7 +49,8 @@ git clone https://github.com/Whitopus/bunnyscholar-gptzero-loop.git "$HOME/.gemi
 ```
 
 - Codex 只装到当前项目时，从项目根目录克隆到 `.agents/skills/bunnyscholar-gptzero-loop`。
-- 没有 Git 也可 [下载 ZIP](https://github.com/Whitopus/bunnyscholar-gptzero-loop/archive/refs/heads/main.zip) 并解压到对应目录，确认目录内直接包含 `SKILL.md` 和 `scripts/`。新安装后若当前会话未识别，重新打开会话即可。
+- 没有 Git 也可 [下载 ZIP](https://github.com/Whitopus/bunnyscholar-gptzero-loop/archive/refs/heads/main.zip) 并解压到对应目录，确认目录内直接包含 `SKILL.md` 和 `scripts/`。若无 Git 且 `codeload` / `raw.githubusercontent.com` 网络受限，可从 [Releases](https://github.com/Whitopus/bunnyscholar-gptzero-loop/releases) 页面手动下载源码包并解压到客户端 Skills 目录（如 `~/.agents/skills`、`~/.claude/skills`、`~/.gemini/config/skills`、`~/.dsh/skills`）。新安装后若当前会话未识别，重新打开会话即可。
+- **安全与隐私说明**：`scripts/humanizer_loop.py` 仅使用 Python 3.8+ 标准库（零第三方依赖），API Key 仅保存在本地 `~/.env` 或进程环境变量中并直连 BunnyScholar 官方 API，支持 `--dry-run` 离线预检。
 
 进入安装好的 Skill 目录运行快速自检（Windows 若无 `python` 可试 `py -3`，macOS / Linux 试 `python3`；从论文目录运行时改用带引号的脚本绝对路径）：
 
@@ -145,7 +146,7 @@ BunnyScholar × GPTZero Loop is a zero-dependency (Python 3.8+ stdlib only) Agen
 > **The easiest way to install is to send this single sentence to any Agent that supports local Skills:**
 
 ```text
-Install https://github.com/Whitopus/bunnyscholar-gptzero-loop as a Skill and check my setup. Reuse any configured key. If it's missing, open BunnyScholar's sign-in entry, show me where to create a key, and give me the setup command with the full script path.
+Install https://github.com/Whitopus/bunnyscholar-gptzero-loop into this client's Skills directory and run a quick setup check (if git or direct download is unavailable, give me the exact target directory so I can extract the Releases archive manually). Reuse any existing key; if missing, guide me to sign in to BunnyScholar and create a key (open the page if browser control is available), then give me the setup-key command with the full script path.
 ```
 
 <details>
@@ -161,6 +162,9 @@ git clone https://github.com/Whitopus/bunnyscholar-gptzero-loop.git "$HOME/.gemi
 ```
 
 From the installed Skill folder, run `python scripts/humanizer_loop.py check-env --quick --summary` (`py -3` on Windows or `python3` on macOS/Linux).
+
+- **Offline / restricted-network fallback**: If `git` is unavailable and `codeload` / `raw.githubusercontent.com` is blocked, download the source archive from [Releases](https://github.com/Whitopus/bunnyscholar-gptzero-loop/releases) and extract it to your client's Skills directory (e.g., `~/.agents/skills`, `~/.claude/skills`, `~/.gemini/config/skills`, or `~/.dsh/skills`).
+- **Security**: `scripts/humanizer_loop.py` uses only the Python 3.8+ standard library (zero third-party dependencies), keeps API keys strictly in local `~/.env` or process env, talks only to the BunnyScholar API, and supports offline `--dry-run` checks.
 
 </details>
 
