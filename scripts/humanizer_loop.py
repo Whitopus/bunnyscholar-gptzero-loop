@@ -885,7 +885,7 @@ def print_environment_summary(result: Dict[str, Any]) -> None:
     key_info = result["api_key"]
     setup = result["setup_instructions"]
     if key_info["found"]:
-        print(f"BunnyScholar key: found in {key_info['matched_source']} (local check only)")
+        print(f"BunnyScholar key: found in {key_info['matched_source']} (local check only; validity & balance checked on first live call)")
     else:
         print(f"BunnyScholar key: missing. If new or signed out, log in first at {setup['login_url']}")
         print(f"Open API Keys: {setup['keys_url']}")
