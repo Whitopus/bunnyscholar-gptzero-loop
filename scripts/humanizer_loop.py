@@ -46,7 +46,7 @@ DEFAULT_API_URL = "https://bunnyscholar.cn/api/open/humanizer"
 LOGIN_URL = "https://bunnyscholar.cn/"
 CONSOLE_URL = "https://bunnyscholar.cn/developer"
 BUNNYSCHOLAR_SKILL_URL = "https://bunnyscholar.cn/skills/bunnyscholar-api.md"
-SKILL_VERSION = "1.3.7"
+SKILL_VERSION = "1.3.8"
 SUPPORTED_HUMANIZER_LANGUAGES: Tuple[str, ...] = ("en", "zh_CN")
 SUPPORTED_PLATFORMS_BY_LANGUAGE: Dict[str, Tuple[str, ...]] = {
     "zh_CN": ("cnki", "wanfang", "weipu", "gezida", "daya", "turnitin"),
@@ -420,23 +420,49 @@ def _resolve_default_env_paths(env_paths: Optional[Sequence[str]] = None) -> Lis
     ]
 
 
-def setup_api_key(env_file: Path) -> Dict[str, Any]:
-    """交互式录入密钥，在 .env 中替换同名条目并保留其他设置。"""
-    if not sys.stdin.isatty() or not sys.stderr.isatty():
-        raise CliError("Open a local terminal and run setup-key there for hidden input.")
+def _read_clipboard_text() -> str:
+    """跨平台读取系统剪贴板文本，不回显明文。"""
+    if os.name == "nt":
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", "Get-Clipboard"],
+            capture_output=True, text=True, timeout=10,
+        )
+        if proc.returncode == 0:
+            return proc.stdout.strip()
+        raise CliError("Failed to read clipboard via PowerShell Get-Clipboard.")
+    if sys.platform == "darwin":
+        proc = subprocess.run(["pbpaste"], capture_output=True, text=True, timeout=10)
+        if proc.returncode == 0:
+            return proc.stdout.strip()
+        raise CliError("Failed to read clipboard via pbpaste.")
+    for cmd in (["xclip", "-o", "-selection", "clipboard"], ["xsel", "--clipboard", "--output"]):
+        if shutil.which(cmd[0]):
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+            if proc.returncode == 0:
+                return proc.stdout.strip()
+    raise CliError("Clipboard reader unavailable (install xclip/xsel on Linux, or run setup-key interactively).")
 
-    log_stderr(f"Need a key? Sign in at {LOGIN_URL}, then open {KEYS_URL}")
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", getpass.GetPassWarning)
-            key = getpass.getpass(
-                f"Paste {API_KEY_NAME} (hidden input - blank screen is normal, paste once & press Enter / "
-                "粘贴后不显示字符属正常现象，粘贴一次直接按回车): "
-            ).strip()
-    except getpass.GetPassWarning as exc:
-        raise CliError("This terminal cannot hide input. Run setup-key in a local terminal.") from exc
-    except (EOFError, KeyboardInterrupt) as exc:
-        raise CliError("Key setup cancelled.") from exc
+
+def setup_api_key(env_file: Path, from_clipboard: bool = False) -> Dict[str, Any]:
+    """交互式或从剪贴板录入密钥，在 .env 中替换同名条目并保留其他设置。"""
+    if from_clipboard:
+        key = _read_clipboard_text()
+    else:
+        if not sys.stdin.isatty() or not sys.stderr.isatty():
+            raise CliError("Open a local terminal and run setup-key there for hidden input (or use --from-clipboard).")
+
+        log_stderr(f"Need a key? Sign in at {LOGIN_URL}, then open {KEYS_URL}")
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", getpass.GetPassWarning)
+                key = getpass.getpass(
+                    f"Paste {API_KEY_NAME} (hidden input - blank screen is normal, paste once & press Enter / "
+                    "粘贴后不显示字符属正常现象，粘贴一次直接按回车): "
+                ).strip()
+        except getpass.GetPassWarning as exc:
+            raise CliError("This terminal cannot hide input. Run setup-key in a local terminal.") from exc
+        except (EOFError, KeyboardInterrupt) as exc:
+            raise CliError("Key setup cancelled.") from exc
     if not _usable_key(key) or re.search(r"""[\s'"]""", key):
         raise CliError("Paste the API key from your BunnyScholar console, without quotes or spaces.")
 
@@ -1557,6 +1583,7 @@ def apply_humanized_to_docx(
     body_paras = iter_body_paragraphs(root)
     total_paras = len(body_paras)
 
+    warnings: List[str] = []
     humanized_map: Dict[int, str] = {}
     highlight_override_map: Dict[int, bool] = {}
     highlight_substrings_map: Dict[int, List[str]] = {}
@@ -1566,12 +1593,18 @@ def apply_humanized_to_docx(
         para_idx = item.get("para_index")
         if not isinstance(para_idx, int) or isinstance(para_idx, bool) or not (1 <= para_idx <= total_paras):
             raise CliError(f"Invalid para_index {para_idx!r}; valid range is 1..{total_paras}.")
-        if "humanized_text" in item and item["humanized_text"] is not None:
-            new_text = item["humanized_text"]
-        elif "text" in item and item["text"] is not None:
+        has_text = "text" in item and item["text"] is not None
+        has_hum = "humanized_text" in item and item["humanized_text"] is not None
+        if has_text:
             new_text = item["text"]
+            if has_hum and item["humanized_text"] != item["text"]:
+                warnings.append(
+                    f"Paragraph {para_idx} has different 'text' and 'humanized_text'; applied 'text'."
+                )
+        elif has_hum:
+            new_text = item["humanized_text"]
         else:
-            raise CliError(f"Missing 'humanized_text' or 'text' for para_index={para_idx}.")
+            raise CliError(f"Missing 'text' or 'humanized_text' for para_index={para_idx}.")
         if not isinstance(new_text, str):
             raise CliError(f"Text for para_index={para_idx} must be a string.")
         if para_idx in humanized_map:
@@ -1590,7 +1623,6 @@ def apply_humanized_to_docx(
         if not (1 <= h_idx <= total_paras):
             raise CliError(f"Invalid --highlight-paras index {h_idx}; valid range is 1..{total_paras}.")
 
-    warnings: List[str] = []
     replaced_paras: List[int] = []
     highlighted_applied: List[int] = []
     cleared_paras: List[int] = []
@@ -3146,6 +3178,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_setup = subparsers.add_parser("setup-key", help="Reuse an existing BunnyScholar key or save a new one with hidden input.")
     p_setup.add_argument("--env-file", type=Path, help="Check and save to this file (default save location: ~/.env).")
     p_setup.add_argument("--replace", action="store_true", help="Enter a new key even if one is already available.")
+    p_setup.add_argument("--from-clipboard", action="store_true", help="Read the API key silently from the system clipboard without echoing it.")
 
     # 2. inspect
     p_inspect = subparsers.add_parser(
@@ -3322,7 +3355,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 if existing_source:
                     print(f"Using the existing BunnyScholar key from {existing_source} (local check only).")
                     return 0
-            result = setup_api_key(args.env_file or Path.home() / ".env")
+            result = setup_api_key(args.env_file or Path.home() / ".env", from_clipboard=bool(args.from_clipboard))
             print(f"Saved and verified the local key in {result['saved_to']}.")
             if result["process_env_takes_precedence"]:
                 print(f"{API_KEY_NAME} in the process environment takes precedence over the saved file.")
