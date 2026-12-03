@@ -31,7 +31,7 @@
 > **最省事的安装方式是把这句话发给支持本地 Skills 的 Agent。**
 
 ```text
-请将 https://github.com/Whitopus/bunnyscholar-gptzero-loop 全自动安装到当前客户端的 Skills 目录并运行快速自检（优先 git clone；若无 Git 或 codeload/raw 网络受限，请自动改用 GitHub Contents API https://api.github.com/repos/Whitopus/bunnyscholar-gptzero-loop/contents/ 逐文件拉取并写入目录，遇 403 限流优先用 gh api，不要让我手动下载解压）。优先复用我已有的 Key；若缺 Key，请引导我登录 BunnyScholar 并创建 Key（有浏览器可直接打开），创建好后由我直接发给你静默配置，或提供带完整脚本路径的 setup-key 命令。
+请将 https://github.com/Whitopus/bunnyscholar-gptzero-loop 全自动安装到当前客户端的 Skills 目录并运行快速自检（不要让我手动下载解压，无 Git 或下载受限时请自行换用可用方式拉取）。优先复用我已有的 Key；若缺 Key，请用大白话引导我登录 BunnyScholar 并创建 Key，复制后帮我用 setup-key --from-clipboard 静默配置（或由我发给你代配），最后提醒我核对余额（可先跳过）。
 ```
 
 <details>
@@ -146,7 +146,7 @@ BunnyScholar × GPTZero Loop is a zero-dependency (Python 3.8+ stdlib only) Agen
 > **The easiest way to install is to send this single sentence to any Agent that supports local Skills:**
 
 ```text
-Automatically install https://github.com/Whitopus/bunnyscholar-gptzero-loop into this client's Skills directory and run a quick setup check (prefer git clone; if git or codeload/raw is blocked, automatically fetch and write the files via GitHub Contents API https://api.github.com/repos/Whitopus/bunnyscholar-gptzero-loop/contents/ — using gh api on HTTP 403 rate limits — without asking me to manually download/extract). Reuse any existing key; if missing, guide me to sign in to BunnyScholar and create a key (open the page if browser control is available), then let me share it here for silent setup or give me the setup-key command with the full script path.
+Automatically install https://github.com/Whitopus/bunnyscholar-gptzero-loop into this client's Skills directory and run a quick setup check (do not ask me to download or extract manually; if git or a download URL is unavailable, fall back to any working fetch method). Reuse any existing key; if missing, guide me in plain language to sign in to BunnyScholar and create a key, then save it silently via setup-key --from-clipboard once copied (or let me share it here), and remind me to check balance (optional to skip for now).
 ```
 
 <details>
