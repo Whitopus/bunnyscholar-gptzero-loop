@@ -3,7 +3,7 @@ name: bunnyscholar-gptzero-loop
 description: >-
   Use BunnyScholar's Humanizer API to refine Chinese or English academic phrasing, review GPTZero reports, verify factual fidelity, and apply reversible revisions to Word (.docx). Use for 学术润色、拟人化表达优化、表达自然度与 AI 检测报告复核 or reversible DOCX revisions.
 metadata:
-  version: "1.3.6"
+  version: "1.3.7"
   source: https://raw.githubusercontent.com/Whitopus/bunnyscholar-gptzero-loop/main/SKILL.md
   repo: https://github.com/Whitopus/bunnyscholar-gptzero-loop
 ---

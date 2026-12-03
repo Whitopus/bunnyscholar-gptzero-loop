@@ -46,7 +46,7 @@ DEFAULT_API_URL = "https://bunnyscholar.cn/api/open/humanizer"
 LOGIN_URL = "https://bunnyscholar.cn/"
 CONSOLE_URL = "https://bunnyscholar.cn/developer"
 BUNNYSCHOLAR_SKILL_URL = "https://bunnyscholar.cn/skills/bunnyscholar-api.md"
-SKILL_VERSION = "1.3.6"
+SKILL_VERSION = "1.3.7"
 SUPPORTED_HUMANIZER_LANGUAGES: Tuple[str, ...] = ("en", "zh_CN")
 SUPPORTED_PLATFORMS_BY_LANGUAGE: Dict[str, Tuple[str, ...]] = {
     "zh_CN": ("cnki", "wanfang", "weipu", "gezida", "daya", "turnitin"),
@@ -1119,6 +1119,16 @@ def extract_paragraph_info(p_elem: ET.Element, para_index: int) -> Dict[str, Any
         if hl and hl not in highlight_colors:
             highlight_colors.append(hl)
 
+    highlight_spans: List[Dict[str, str]] = []
+    for r_text, r_hl in run_records:
+        if not r_hl or not r_text:
+            continue
+        if highlight_spans and highlight_spans[-1]["color"] == r_hl:
+            highlight_spans[-1]["text"] += r_text
+        else:
+            highlight_spans.append({"color": r_hl, "text": r_text})
+    highlight_spans = [sp for sp in highlight_spans if sp["text"].strip()]
+
     has_yellow_highlight = any(hl == "yellow" for _, hl in eval_runs)
     all_runs_yellow = bool(eval_runs) and all(hl == "yellow" for _, hl in eval_runs)
     if all_runs_yellow:
@@ -1133,10 +1143,15 @@ def extract_paragraph_info(p_elem: ET.Element, para_index: int) -> Dict[str, Any
     billing = compute_billable_chars(text)
     apply_blockers = find_apply_blockers(p_elem)
 
+    cjk_char_count = billing["cjk_chars"]
+    word_count_cjk_aware = cjk_char_count + len(re.findall(r"[A-Za-z0-9]+(?:[-'’][A-Za-z0-9]+)*", text))
+
     return {
         "para_index": para_index,
         "text": text,
         "word_count": len(re.findall(r"\S+", text)),
+        "cjk_char_count": cjk_char_count,
+        "word_count_cjk_aware": word_count_cjk_aware,
         "char_count": len(text),
         "billable_chars": billing["billable_chars"],
         "style_id": style_id,
@@ -1150,6 +1165,7 @@ def extract_paragraph_info(p_elem: ET.Element, para_index: int) -> Dict[str, Any
         "can_apply": not apply_blockers,
         "apply_notes": find_flatten_notes(p_elem),
         "highlight_colors": highlight_colors,
+        "highlight_spans": highlight_spans,
         "has_yellow_highlight": has_yellow_highlight,
         "all_runs_yellow": all_runs_yellow,
         "highlight_coverage": highlight_coverage,
@@ -1583,6 +1599,15 @@ def apply_humanized_to_docx(
         want_yellow = highlight_override_map.get(idx, idx in highlight_paras)
         sub_list = highlight_substrings_map.get(idx)
         if idx in humanized_map:
+            had_existing_hl = any(
+                (rpr := r_elem.find(w_tag("rPr"))) is not None and rpr.find(w_tag("highlight")) is not None
+                for r_elem in _iter_effective_runs_in_container(p_elem)
+            )
+            if had_existing_hl and not want_yellow and not sub_list:
+                warnings.append(
+                    f"Paragraph {idx} had existing highlight(s) that were cleared during replacement; "
+                    "pass highlight_substrings to preserve specific phrases."
+                )
             _replace_paragraph_preserving_structure(
                 p_elem=p_elem,
                 para_index=idx,

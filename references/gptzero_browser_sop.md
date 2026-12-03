@@ -36,3 +36,7 @@ Codex 内置浏览器实测中，游客页提示文本至少 250 个字符，276
 用户需要检测报告文件时，在结果页找 `Export` 和 `Download PDF Report`。批次结果页的 `Export` 无响应时，从左侧 `Scans` 进入历史记录，按文件名找对应版本。点击记录可能打开新标签页，应接回单文档结果页，再点 `Export`，等弹窗里的 `Download PDF` 可以点击后下载。原文件自带 `.pdf` 后缀时下载名可能出现 `.pdf.pdf`，归档前清洗为单 `.pdf` 后缀，核对报告中的文件名和可见分数再归档到交付目录；若整篇 `Human 100%` 但报告内含少量淡黄低置信句，交付时主动向用户区分淡黄提示与深黄高 AI 句。
 
 原生报告可能重新排版正文，只列整篇概率和高亮。需要逐页评分时，另外记录扫描页的 `Page by page scan`，或按交付需求截取该区域。当前会话无法下载时，可以保留已核实的检测结果。只有用户要求发布分享链接时，才开启报告的链接共享。
+
+## 弱视觉 / 纯 DOM 提取（可选）
+
+仅当客户端不擅长看截图时使用：GPTZero 结果页中的标黄/标绿句子渲染为 `span.scan-highlight.scan-highlight--detection`（`data-highlight-type="detection"`），颜色写在 inline style（AI 偏黄 `#E5B92F`，Human 偏绿 `#38966D`）。纯文本或 a11y 快照拿不到颜色，需用 `querySelectorAll('.scan-highlight--detection')` 配合 `getComputedStyle(el).backgroundColor` 提取标黄句原文。若遇 hCaptcha 拦在登录页前且无法接管已有 Chrome，立即停手交接给用户在自己浏览器操作并回传结果。
