@@ -46,7 +46,7 @@ DEFAULT_API_URL = "https://bunnyscholar.cn/api/open/humanizer"
 LOGIN_URL = "https://bunnyscholar.cn/"
 CONSOLE_URL = "https://bunnyscholar.cn/developer"
 BUNNYSCHOLAR_SKILL_URL = "https://bunnyscholar.cn/skills/bunnyscholar-api.md"
-SKILL_VERSION = "1.3.3"
+SKILL_VERSION = "1.3.4"
 SUPPORTED_HUMANIZER_LANGUAGES: Tuple[str, ...] = ("en", "zh_CN")
 SUPPORTED_PLATFORMS_BY_LANGUAGE: Dict[str, Tuple[str, ...]] = {
     "zh_CN": ("cnki", "wanfang", "weipu", "gezida", "daya", "turnitin"),
@@ -2343,17 +2343,168 @@ def _unmatched_signals(observed: Sequence[Tuple[Hashable, str]], other: Sequence
     return unmatched
 
 
+_POLITE_REQUEST_RE = re.compile(
+    r"\b(?:could|would|can|may)\s+(?:you|we)\b|请问|能否|可否",
+    re.IGNORECASE,
+)
+_BLUNT_IMPERATIVE_RE = re.compile(
+    r"\bplease\s+(?:tell|explain|show|clarify|confirm|let)\b",
+    re.IGNORECASE,
+)
+_FINITE_HOW_CLAUSE_RE = re.compile(
+    r"\bhow\s+(?:I|we|he|she|they|it|each\s+\w+|the\s+\w+)\s+"
+    r"(?:[a-z]+ed|was|were|had|did|made|used|wrote|revised|determined|decided|completed)\b",
+    re.IGNORECASE,
+)
+_HOW_TO_INFINITIVE_RE = re.compile(r"\bhow\s+to\s+[a-z]+\b", re.IGNORECASE)
+_SELF_ATTRIBUTION_RE = re.compile(
+    r"\b(?:I\s+am|I['’]m|I\s+was|makes?\s+me|made\s+me)\s+"
+    r"(?:worried|uneasy|anxious|concerned|unsure|confused|responsible)\b",
+    re.IGNORECASE,
+)
+PAIRED_QUOTES_RE = re.compile(r'"[^"\n]{1,400}"|\u201c[^\u201d\n]{1,400}\u201d')
+_FIRST_PERSON_COUNT_RE = re.compile(r"\b(?:I|me|my|myself|we|us|our|ours)\b", re.IGNORECASE)
+_SECOND_PERSON_COUNT_RE = re.compile(r"\b(?:you|your|yours)\b", re.IGNORECASE)
+
+
 def compare_fidelity(source: str, candidate: str) -> List[Dict[str, Any]]:
     original_signals = _fidelity_signals(source)
     candidate_signals = _fidelity_signals(candidate)
-    differences = []
+    differences: List[Dict[str, Any]] = []
     for kind, original in original_signals.items():
         revised = candidate_signals[kind]
         removed = _unmatched_signals(original, revised)
         added = _unmatched_signals(revised, original)
         if removed or added:
             differences.append({"kind": kind, "removed": removed, "added": added})
+
+    src_clean = CITATION_GROUP_RE.sub(" ", URL_RE.sub(" ", source))
+    cand_clean = CITATION_GROUP_RE.sub(" ", URL_RE.sub(" ", candidate))
+
+    # 1. 问句/礼貌请求降级告警
+    src_q = src_clean.count("?") + src_clean.count("？")
+    cand_q = cand_clean.count("?") + cand_clean.count("？")
+    src_polite = [m.group(0) for m in _POLITE_REQUEST_RE.finditer(src_clean)]
+    cand_polite = [m.group(0) for m in _POLITE_REQUEST_RE.finditer(cand_clean)]
+    src_blunt = [m.group(0) for m in _BLUNT_IMPERATIVE_RE.finditer(src_clean)]
+    cand_blunt = [m.group(0) for m in _BLUNT_IMPERATIVE_RE.finditer(cand_clean)]
+    if cand_q < src_q or (src_polite and not cand_polite and len(cand_blunt) > len(src_blunt)):
+        removed_q = list(src_polite) if src_polite else []
+        if cand_q < src_q:
+            removed_q.append(f"{src_q} question mark(s)")
+        added_q = list(cand_blunt) if len(cand_blunt) > len(src_blunt) else [f"{cand_q} question mark(s)"]
+        differences.append({"kind": "question_tone_shift", "removed": removed_q, "added": added_q})
+
+    # 2. 有限动词/过去动作变不定式教程告警
+    src_how_finite = [m.group(0) for m in _FINITE_HOW_CLAUSE_RE.finditer(src_clean)]
+    cand_how_finite = [m.group(0) for m in _FINITE_HOW_CLAUSE_RE.finditer(cand_clean)]
+    src_how_to = [m.group(0) for m in _HOW_TO_INFINITIVE_RE.finditer(src_clean)]
+    cand_how_to = [m.group(0) for m in _HOW_TO_INFINITIVE_RE.finditer(cand_clean)]
+    if len(src_how_finite) > len(cand_how_finite) and len(cand_how_to) > len(src_how_to):
+        differences.append({
+            "kind": "agency_action_shift",
+            "removed": src_how_finite,
+            "added": cand_how_to,
+        })
+
+    # 3. 自我归因与人称视角漂移告警
+    src_self = [m.group(0) for m in _SELF_ATTRIBUTION_RE.finditer(src_clean)]
+    cand_self = [m.group(0) for m in _SELF_ATTRIBUTION_RE.finditer(cand_clean)]
+    new_self = [x for x in cand_self if x.lower() not in {s.lower() for s in src_self}]
+
+    src_no_quotes = PAIRED_QUOTES_RE.sub(" ", src_clean)
+    cand_no_quotes = PAIRED_QUOTES_RE.sub(" ", cand_clean)
+    src_1p = len(_FIRST_PERSON_COUNT_RE.findall(src_no_quotes))
+    cand_1p = len(_FIRST_PERSON_COUNT_RE.findall(cand_no_quotes))
+    src_2p = len(_SECOND_PERSON_COUNT_RE.findall(src_no_quotes))
+    cand_2p = len(_SECOND_PERSON_COUNT_RE.findall(cand_no_quotes))
+
+    p1_drift = abs(cand_1p - src_1p) >= 3 or (src_1p == 0 and cand_1p >= 2) or (src_1p >= 2 and cand_1p == 0)
+    p2_drift = abs(cand_2p - src_2p) >= 3 or (src_2p == 0 and cand_2p >= 2) or (src_2p >= 2 and cand_2p == 0)
+    if new_self or p1_drift or p2_drift:
+        removed_p: List[str] = []
+        added_p: List[str] = list(new_self)
+        if p1_drift:
+            removed_p.append(f"1st-person:{src_1p}")
+            added_p.append(f"1st-person:{cand_1p}")
+        if p2_drift:
+            removed_p.append(f"2nd-person:{src_2p}")
+            added_p.append(f"2nd-person:{cand_2p}")
+        differences.append({"kind": "perspective_shift", "removed": removed_p, "added": added_p})
+
     return differences
+
+
+_EMAIL_HEADER_RE = re.compile(r"^(?:\*\*)?(?:Subject|To|From|Cc|Date)\s*:", re.IGNORECASE)
+_GREETING_RE = re.compile(r"^(?:Dear|Hi|Hello)\b[^\n]{0,80}[,:]\s*$", re.IGNORECASE)
+_SIGNOFF_RE = re.compile(
+    r"^(?:Best(?:\s+regards)?|Sincerely|Kind\s+regards|Regards|Warm\s+regards|Yours(?:\s+sincerely|\s+faithfully)?|Thank\s+you(?:\s+for\s+your\s+time)?|此致|敬礼)\s*[,.!]?\s*$",
+    re.IGNORECASE,
+)
+_LIST_PREFIX_RE = re.compile(r"^((?:[-*•]|\d+[.)])\s+(?:\*\*[^*\n]{1,80}\*\*\s*)?)(.+)$", re.DOTALL)
+
+
+def _split_structured_text_blocks(raw_text: str) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """将多段纯文本/邮件拆分为可改写正文块与原样保留块（邮件头、称呼、列表前缀、签名）。"""
+    normalized = raw_text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    raw_blocks = [b.strip() for b in re.split(r"\n[ \t]*\n+", normalized) if b.strip()]
+    blocks: List[Dict[str, Any]] = []
+    items: List[Dict[str, Any]] = []
+    para_counter = 0
+    in_signoff = False
+
+    for block_idx, block in enumerate(raw_blocks, start=1):
+        lines = block.splitlines()
+        first_line = lines[0].strip()
+        if in_signoff or _SIGNOFF_RE.match(first_line):
+            in_signoff = True
+            blocks.append({"block_index": block_idx, "kind": "skipped", "text": block, "skip_reason": "signoff"})
+            continue
+        if len(lines) == 1 and _EMAIL_HEADER_RE.match(first_line):
+            blocks.append({"block_index": block_idx, "kind": "skipped", "text": block, "skip_reason": "header"})
+            continue
+        if len(lines) == 1 and _GREETING_RE.match(first_line):
+            blocks.append({"block_index": block_idx, "kind": "skipped", "text": block, "skip_reason": "greeting"})
+            continue
+        if len(lines) == 1 and (first_line.startswith("#") or re.fullmatch(r"[-*_]{3,}", first_line)):
+            blocks.append({"block_index": block_idx, "kind": "skipped", "text": block, "skip_reason": "heading"})
+            continue
+
+        prefix = ""
+        body = block
+        m_prefix = _LIST_PREFIX_RE.match(block)
+        if m_prefix:
+            prefix = m_prefix.group(1)
+            body = m_prefix.group(2).strip()
+
+        if compute_billable_chars(body)["billable_chars"] < HUMANIZER_MIN_BILLABLE:
+            blocks.append({"block_index": block_idx, "kind": "skipped", "text": block, "skip_reason": "too_short"})
+            continue
+
+        para_counter += 1
+        blocks.append({
+            "block_index": block_idx,
+            "kind": "body",
+            "para_index": para_counter,
+            "prefix": prefix,
+            "text": body,
+        })
+        items.append({"para_index": para_counter, "text": body, "prefix": prefix})
+
+    return blocks, items
+
+
+def _assemble_structured_text(blocks: Sequence[Dict[str, Any]], results_by_para: Dict[int, Dict[str, Any]]) -> str:
+    """按原始块顺序将原样保留块与改写后正文（含原前缀）拼回完整文本。"""
+    parts: List[str] = []
+    for blk in blocks:
+        if blk["kind"] == "skipped":
+            parts.append(blk["text"])
+        else:
+            pidx = blk["para_index"]
+            rewritten = results_by_para.get(pidx, {}).get("text", blk["text"])
+            parts.append(f"{blk.get('prefix', '')}{rewritten}")
+    return "\n\n".join(parts)
 
 
 def run_humanize_batch(
@@ -2378,6 +2529,7 @@ def run_humanize_batch(
     text_file: Optional[str] = None,
     dry_run: bool = False,
     resume: bool = False,
+    split_paragraphs: bool = False,
 ) -> Dict[str, Any]:
     """预检段落长度与语言/平台参数，并按需调用 API 与检查改写结果。
 
@@ -2414,13 +2566,26 @@ def run_humanize_batch(
         raise CliError("Provide --output for live requests, or use --dry-run to check the input first.")
     output_file = Path(output_path) if output_path is not None else None
 
+    if split_paragraphs and text_file is None:
+        raise CliError("--split-paragraphs can only be used with --text-file.")
+
+    structured_blocks: Optional[List[Dict[str, Any]]] = None
+    skipped_blocks: List[Dict[str, Any]] = []
     if text_file is not None:
         label = "standard input" if text_file == "-" else text_file
         if text_file == "-":
             text = sys.stdin.buffer.read().decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
         else:
             text = Path(text_file).read_text(encoding="utf-8-sig")
-        items = [{"para_index": 1, "text": text.strip()}]
+        if split_paragraphs:
+            structured_blocks, items = _split_structured_text_blocks(text)
+            skipped_blocks = [
+                {"block_index": b["block_index"], "skip_reason": b["skip_reason"], "text": b["text"]}
+                for b in structured_blocks
+                if b["kind"] == "skipped"
+            ]
+        else:
+            items = [{"para_index": 1, "text": text.strip()}]
     elif input_path is not None:
         label = str(input_path)
         items = _load_humanized_items(input_path)
@@ -2477,6 +2642,9 @@ def run_humanize_batch(
         }
         if dry_warnings:
             preview["warnings"] = dry_warnings
+        if split_paragraphs:
+            preview["split_paragraphs"] = True
+            preview["skipped_blocks"] = skipped_blocks
         emit_result(preview, str(output_path) if output_path else None)
         return preview
 
@@ -2674,6 +2842,13 @@ def run_humanize_batch(
             )
 
     output_payload = _build_payload(status="completed")
+    if structured_blocks is not None:
+        output_payload["split_paragraphs"] = True
+        output_payload["skipped_blocks"] = skipped_blocks
+        output_payload["assembled_text"] = _assemble_structured_text(
+            structured_blocks,
+            {r["para_index"]: r for r in results},
+        )
     emit_result(output_payload, str(output_path))
 
     if failed_paras and not allow_quality_warnings:
@@ -2920,6 +3095,11 @@ def build_parser() -> argparse.ArgumentParser:
     hum_input = p_hum.add_mutually_exclusive_group(required=True)
     hum_input.add_argument("--input", type=Path, help="Input JSON containing a list of paragraphs.")
     hum_input.add_argument("--text-file", help="UTF-8 text file or '-' for stdin; sends the full text as a single request.")
+    p_hum.add_argument(
+        "--split-paragraphs",
+        action="store_true",
+        help="With --text-file, split multi-paragraph text/emails into body blocks while preserving headers, greetings, list prefixes, and signoffs.",
+    )
     p_hum.add_argument("--output", type=Path, help="Output JSON path (required for live requests).")
     p_hum.add_argument("--dry-run", action="store_true", help="Validate input and estimate billable characters without a key or network request.")
     p_hum.add_argument("--dual-stage", action="store_true", help="Enable needPlagiarismReduction=True.")
@@ -2957,7 +3137,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_review = subparsers.add_parser(
         "review-text",
-        help="Compare two UTF-8 text files for factual cues locally without an API key.",
+        help="Compare two UTF-8 text files locally for factual, tone, and perspective shifts without an API key.",
     )
     p_review.add_argument("--source", required=True, type=Path, help="Path to the original UTF-8 text.")
     p_review.add_argument("--candidate", required=True, type=Path, help="Path to the rewritten UTF-8 text.")
@@ -3104,6 +3284,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 text_file=args.text_file,
                 dry_run=args.dry_run,
                 resume=bool(args.resume),
+                split_paragraphs=bool(args.split_paragraphs),
             )
             return 0
 
