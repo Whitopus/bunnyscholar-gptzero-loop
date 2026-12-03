@@ -51,7 +51,7 @@ python scripts/humanizer_loop.py humanize --text-file paragraph.txt --output res
 推荐采用「**先原样过测 → 极小粒度外科学微修 → 终稿一次复测**」范式：先将 API 原样结果送局部复测确认过关，再仅针对 `fidelity_warnings` 标出的引语、缩写、第二人称或频率词做极小粒度还原（不动句式骨架），最后随终稿一次性复测，避免为小瑕疵整段重跑浪费费用。致教授申诉信、审稿回复等高敏沟通文本优先建议克制人工润色（打破连续 `I` 堆叠）；若走 API，发现主语翻转或语气失礼绝不盲目交付。手上已有候选时，把同一段原文和候选各存一份 UTF-8 文本，即可离线核对。
 
 ```sh
-python scripts/humanizer_loop.py review-text --source original.txt --candidate candidate.txt
+python scripts/humanizer_loop.py review-text --source original.txt --candidate candidate.txt --split-paragraphs
 ```
 
 <a id="loosen-wording"></a>

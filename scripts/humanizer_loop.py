@@ -46,7 +46,7 @@ DEFAULT_API_URL = "https://bunnyscholar.cn/api/open/humanizer"
 LOGIN_URL = "https://bunnyscholar.cn/"
 CONSOLE_URL = "https://bunnyscholar.cn/developer"
 BUNNYSCHOLAR_SKILL_URL = "https://bunnyscholar.cn/skills/bunnyscholar-api.md"
-SKILL_VERSION = "1.3.5"
+SKILL_VERSION = "1.3.6"
 SUPPORTED_HUMANIZER_LANGUAGES: Tuple[str, ...] = ("en", "zh_CN")
 SUPPORTED_PLATFORMS_BY_LANGUAGE: Dict[str, Tuple[str, ...]] = {
     "zh_CN": ("cnki", "wanfang", "weipu", "gezida", "daya", "turnitin"),
@@ -2489,7 +2489,7 @@ def compare_fidelity(source: str, candidate: str) -> List[Dict[str, Any]]:
 _EMAIL_HEADER_RE = re.compile(r"^(?:\*\*)?(?:Subject|To|From|Cc|Date)\s*:", re.IGNORECASE)
 _GREETING_RE = re.compile(r"^(?:Dear|Hi|Hello)\b[^\n]{0,80}[,:]\s*$", re.IGNORECASE)
 _SIGNOFF_RE = re.compile(
-    r"^(?:Best(?:\s+regards)?|Sincerely|Kind\s+regards|Regards|Warm\s+regards|Yours(?:\s+sincerely|\s+faithfully)?|Thank\s+you(?:\s+for\s+your\s+time)?|此致|敬礼)\s*[,.!]?\s*$",
+    r"^(?:Best(?:\s+regards)?|Sincerely|Kind\s+regards|Regards|Warm\s+regards|Yours(?:\s+sincerely|\s+faithfully)?|此致|敬礼)\s*[,.!]?\s*$",
     re.IGNORECASE,
 )
 _LIST_PREFIX_RE = re.compile(r"^((?:[-*•]|\d+[.)])\s+(?:\*\*[^*\n]{1,80}\*\*\s*)?)(.+)$", re.DOTALL)
@@ -2511,7 +2511,7 @@ def _split_structured_text_blocks(raw_text: str) -> Tuple[List[Dict[str, Any]], 
             in_signoff = True
             blocks.append({"block_index": block_idx, "kind": "skipped", "text": block, "skip_reason": "signoff"})
             continue
-        if len(lines) == 1 and _EMAIL_HEADER_RE.match(first_line):
+        if all(_EMAIL_HEADER_RE.match(ln.strip()) for ln in lines if ln.strip()):
             blocks.append({"block_index": block_idx, "kind": "skipped", "text": block, "skip_reason": "header"})
             continue
         if len(lines) == 1 and _GREETING_RE.match(first_line):
@@ -2682,9 +2682,18 @@ def run_humanize_batch(
     if dry_run:
         total_billable = sum(item[2] for item in validated_items)
         est_cost = round((total_billable / 1000.0) * HUMANIZER_REF_UNIT_PRICE_CNY, 4)
+        prefix_by_para = (
+            {b["para_index"]: b.get("prefix", "") for b in structured_blocks if b["kind"] == "body"}
+            if structured_blocks is not None
+            else {}
+        )
         paragraphs: List[Dict[str, Any]] = []
         for para_index, src_text, billable, para_terms in validated_items:
             paragraph: Dict[str, Any] = {"para_index": para_index, "billable_chars_estimated": billable}
+            if split_paragraphs:
+                if prefix_by_para.get(para_index):
+                    paragraph["prefix"] = prefix_by_para[para_index]
+                paragraph["text_preview"] = src_text[:80] + ("..." if len(src_text) > 80 else "")
             if para_terms:
                 paragraph["matched_personal_terms"] = _matching_personal_terms(src_text, para_terms)
             paragraphs.append(paragraph)
@@ -3202,6 +3211,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_review.add_argument("--source", required=True, type=Path, help="Path to the original UTF-8 text.")
     p_review.add_argument("--candidate", required=True, type=Path, help="Path to the rewritten UTF-8 text.")
+    p_review.add_argument(
+        "--split-paragraphs",
+        action="store_true",
+        help="Split both files on blank lines and compare paragraph-by-paragraph to prevent cross-paragraph pronoun cancellation.",
+    )
     p_review.add_argument("--output", default=None, help="Optional path to write the JSON comparison.")
 
     # 6. apply
@@ -3354,7 +3368,31 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             candidate = args.candidate.read_text(encoding="utf-8-sig")
             if not source.strip() or not candidate.strip():
                 raise CliError("Provide non-empty original and candidate text files.")
-            emit_result({"fidelity_warnings": compare_fidelity(source, candidate)}, args.output)
+            if args.split_paragraphs:
+                src_paras = [p.strip() for p in re.split(r"\n[ \t]*\n+", source.replace("\r\n", "\n").replace("\r", "\n").strip()) if p.strip()]
+                cand_paras = [p.strip() for p in re.split(r"\n[ \t]*\n+", candidate.replace("\r\n", "\n").replace("\r", "\n").strip()) if p.strip()]
+                if len(src_paras) != len(cand_paras):
+                    raise CliError(
+                        f"Paragraph count mismatch for --split-paragraphs: source has {len(src_paras)}, "
+                        f"candidate has {len(cand_paras)}."
+                    )
+                para_results = []
+                total_warnings = 0
+                for idx, (s_p, c_p) in enumerate(zip(src_paras, cand_paras), start=1):
+                    w = compare_fidelity(s_p, c_p)
+                    total_warnings += len(w)
+                    para_results.append({"para_index": idx, "fidelity_warnings": w})
+                emit_result(
+                    {
+                        "split_paragraphs": True,
+                        "paragraph_count": len(src_paras),
+                        "total_warnings": total_warnings,
+                        "paragraphs": para_results,
+                    },
+                    args.output,
+                )
+            else:
+                emit_result({"fidelity_warnings": compare_fidelity(source, candidate)}, args.output)
             return 0
 
         if args.command == "apply":

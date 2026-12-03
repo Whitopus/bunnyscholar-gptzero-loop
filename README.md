@@ -101,7 +101,7 @@ python scripts/humanizer_loop.py humanize --text-file paragraph.txt --output res
 | :--- | :--- |
 | `check-env --quick --summary` | 查看 Python、Key 来源与本地 API 说明。Agent 可省去 `--summary` 读取 JSON。 |
 | `setup-key` | 自动复用已有 Key，或在本地终端无回显录入并验证保存结果（默认写入 `~/.env`）。 |
-| `review-text --source original.txt --candidate candidate.txt` | 离线核对两份文本中的数字、单位、否定、限定词、直接引语、缩写、频率词及问句/人称视角漂移。 |
+| `review-text --source original.txt --candidate candidate.txt` | 离线核对两份文本中的数字、单位、否定、限定词、直接引语、缩写、频率词及问句/人称视角漂移（多段文本可加 `--split-paragraphs` 逐段对比）。 |
 | `inspect --docx paper.docx` | 找正文段号、引文、高亮与硬分页。 |
 | `apply --docx paper.docx --humanized result.json --output-docx paper.revised.docx` | 按匹配的段号写入选定结果并另存副本（`--humanized` 支持别名 `--input`；自动拦截含图片或脚注/尾注的段落以防丢失）。 |
 | `snapshot --docx paper.docx` / `rollback --docx paper.docx --list` | 多轮修订时存档（`--note` 支持别名 `--label`）、查看或恢复版本。 |
