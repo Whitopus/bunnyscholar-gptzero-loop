@@ -13,13 +13,14 @@ Word 文件可先用 `inspect --docx paper.docx` 查看段落索引、引文、�
   "paragraphs": [
     {
       "para_index": 6,
-      "text": "Use the text of the selected paragraph here."
+      "text": "Use the text of the selected paragraph here.",
+      "personal_terms": ["Term A", "Term B"]
     }
   ]
 }
 ```
 
-输入过长时按自然语义切分，改写后合并到原 Word 段号；多段纯文本或邮件可直接用 `--text-file draft.txt --split-paragraphs` 一次性批处理（自动跳过 `Subject:`、称呼与落款签名，保留列表前缀并输出拼回后的 `assembled_text`），切忌先单测 1–2 段再整篇重跑造成重复计费。`humanize` 保存 API 返回的文本与质量提示。`--allow-first-person` 适合原本就使用第一人称的文章或邮件，`--allow-quality-warnings` 保留提示并让可人工复核的批次正常完成。质量检查默认只评估当次结果，`--max-retries N` 用于显式选择额外改写尝试。`--dual-stage` 会启用两阶段改写（`needPlagiarismReduction=True`，同等计费字符），适合需要更大幅度句式重构的场景。
+输入过长时按自然语义切分，改写后合并到原 Word 段号；多段纯文本或邮件可直接用 `--text-file draft.txt --split-paragraphs` 一次性批处理（自动跳过 `Subject:`、称呼与落款签名，保留列表前缀并输出拼回后的 `assembled_text`），切忌先单测 1–2 段再整篇重跑造成重复计费。`--input` JSON 支持每段独立传入 `"personal_terms"`（与全局 `--personal-terms` 合并去重），无需手写循环脚本。`humanize` 保存 API 返回的文本与质量提示。`--allow-first-person` 适合原本就使用第一人称的文章或邮件，`--allow-quality-warnings` 保留提示并让可人工复核的批次正常完成。质量检查默认只评估当次结果，`--max-retries N` 用于显式选择额外改写尝试。`--dual-stage` 会启用两阶段改写（`needPlagiarismReduction=True`，同等计费字符），当 GPTZero 判为 `Mixed — AI Polished` 时建议直接切换 `--dual-stage`。
 
 用 `apply --highlight-paras 6,7` 涂黄整段。要涂黄短语，在供 `apply` 读取的结果 JSON 里为相应段落加入 `"highlight_substrings": ["exact phrase"]`。仅在用户要求清理已有高亮时使用 `--clear-other-highlights`。常见样式和超链接可由脚本保留，改到包含链接、公式、复杂行内样式或引用的段落时，打开交付稿核对。
 
@@ -45,9 +46,9 @@ python scripts/humanizer_loop.py humanize --text-file paragraph.txt --output res
 
 ## 候选稿送检前怎么核对
 
-`humanize` 在每段结果里附上 `fidelity_warnings`，除了数字、有单位的数值、否定词和限定词外，还会检查 `question_tone_shift`（礼貌问句降级为生硬祈使句）、`agency_action_shift`（过去动作变不定式教程）和 `perspective_shift`（自我归因新增或第一/二人称显著漂移）。例如 `0.2 V` 变成 `0.2 °C`、`Could you clarify how ...?` 变成 `Please tell me how to ...`，或 `raised concerns` 变成 `makes me uneasy` 都会标出提示。常见等义写法如 `twenty-four hours` 和 `24 h` 按同一数值和单位比较。提示只用于复核，不会自动重试。
+`humanize` 在每段结果里附上 `fidelity_warnings`，除了数字、有单位的数值、否定词和限定词外，还会检查 `direct_quote_altered`（成对双引号引语被改字）、`contraction_added`（正式稿新增 `can't`/`don't` 等缩写）、`frequency_shift`（`daily` vs `weekly` 等无数字时间频率篡改）、`question_tone_shift`（礼貌问句降级为生硬祈使句）、`agency_action_shift`（过去动作变不定式教程）和 `perspective_shift`（自我归因新增或第一/二人称漂移，含正式稿新增 `you/your`）。例如 `0.2 V` 变成 `0.2 °C`、`Could you clarify how ...?` 变成 `Please tell me how to ...`，或 `raised concerns` 变成 `makes me uneasy` 都会标出提示。常见等义写法如 `twenty-four hours` 和 `24 h` 按同一数值和单位比较。提示只用于复核，不会自动重试。
 
-Agent 对照原句判断变化是否影响结论、主语归属或礼貌度，再决定是否值得送检或交付。致教授申诉信、审稿回复等高敏沟通文本优先建议克制人工润色（打破连续 `I` 堆叠）；若走 API，发现主语翻转或语气失礼绝不盲目交付。手上已有候选时，把同一段原文和候选各存一份 UTF-8 文本，即可离线核对。
+推荐采用「**先原样过测 → 极小粒度外科学微修 → 终稿一次复测**」范式：先将 API 原样结果送局部复测确认过关，再仅针对 `fidelity_warnings` 标出的引语、缩写、第二人称或频率词做极小粒度还原（不动句式骨架），最后随终稿一次性复测，避免为小瑕疵整段重跑浪费费用。致教授申诉信、审稿回复等高敏沟通文本优先建议克制人工润色（打破连续 `I` 堆叠）；若走 API，发现主语翻转或语气失礼绝不盲目交付。手上已有候选时，把同一段原文和候选各存一份 UTF-8 文本，即可离线核对。
 
 ```sh
 python scripts/humanizer_loop.py review-text --source original.txt --candidate candidate.txt

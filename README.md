@@ -91,7 +91,7 @@ python scripts/humanizer_loop.py humanize --text-file paragraph.txt --dry-run
 python scripts/humanizer_loop.py humanize --text-file paragraph.txt --output result.json --allow-quality-warnings
 ```
 
-默认按英文 GPTZero 处理；中文知网只需追加 `--language zh_CN`（会自动默认 `cnki`）。多段纯文本或邮件可追加 `--split-paragraphs` 自动跳过邮件头/称呼/签名并保留列表前缀、一次性批处理后拼回 `assembled_text`；需对应 Word 段号时改用 `--input paragraphs.json`；每完成一段会自动写入 checkpoint，中途中断可加 `--resume` 续跑以避免重复计费。[JSON 示例与 Word 操作](references/anti_ai_playbook.md)
+默认按英文 GPTZero 处理；中文知网只需追加 `--language zh_CN`（会自动默认 `cnki`）。多段纯文本或邮件可追加 `--split-paragraphs` 自动跳过邮件头/称呼/签名并保留列表前缀、一次性批处理后拼回 `assembled_text`；需对应 Word 段号或为各段指定不同术语时改用 `--input paragraphs.json`（每段支持独立 `"personal_terms"`）；每完成一段会自动写入 checkpoint，中途中断可加 `--resume` 续跑以避免重复计费。[JSON 示例与 Word 操作](references/anti_ai_playbook.md)
 
 **保留关键词**。Agent 会先读原文，建议哪些词必须原样保留、哪些可以在复测停滞时逐步放开，再和你简短确认。你已经给了明确要求，或说「你定」，它就直接继续。手动用 CLI 时可传 `--personal-terms "VALORANT,Riot Games"`；在 Windows PowerShell 或术语含逗号/弯撇号 `’` 时推荐改用 `--personal-terms-file terms.json`。 [术语白名单用法](references/anti_ai_playbook.md#personal-terms) · [后续轮次示例](references/anti_ai_playbook.md#loosen-wording)
 
@@ -101,7 +101,7 @@ python scripts/humanizer_loop.py humanize --text-file paragraph.txt --output res
 | :--- | :--- |
 | `check-env --quick --summary` | 查看 Python、Key 来源与本地 API 说明。Agent 可省去 `--summary` 读取 JSON。 |
 | `setup-key` | 自动复用已有 Key，或在本地终端无回显录入并验证保存结果（默认写入 `~/.env`）。 |
-| `review-text --source original.txt --candidate candidate.txt` | 离线核对两份文本中的数字、单位、否定、限定词及问句/人称视角漂移。 |
+| `review-text --source original.txt --candidate candidate.txt` | 离线核对两份文本中的数字、单位、否定、限定词、直接引语、缩写、频率词及问句/人称视角漂移。 |
 | `inspect --docx paper.docx` | 找正文段号、引文、高亮与硬分页。 |
 | `apply --docx paper.docx --humanized result.json --output-docx paper.revised.docx` | 按匹配的段号写入选定结果并另存副本（`--humanized` 支持别名 `--input`；自动拦截含图片或脚注/尾注的段落以防丢失）。 |
 | `snapshot --docx paper.docx` / `rollback --docx paper.docx --list` | 多轮修订时存档（`--note` 支持别名 `--label`）、查看或恢复版本。 |
@@ -185,7 +185,7 @@ English/GPTZero are the defaults. For multi-paragraph text or emails, pass `--te
 
 The agent reads the source first and identifies required wording and optional wording it can loosen if later scans stall. It asks about choices that matter unless you have already settled or delegated them. For direct CLI use, pass `--personal-terms "first term,second phrase"`. [Term preservation](references/anti_ai_playbook.md#personal-terms)
 
-The result lists changes in numbers, quantities with units, negations, qualifiers, question tone, agency, and perspective (`fidelity_warnings`) to review before sending a candidate to the detector. [Candidate review](references/anti_ai_playbook.md#review-candidate)
+The result lists changes in numbers, quantities with units, negations, qualifiers, direct quotes, contractions, frequencies, question tone, agency, and perspective (`fidelity_warnings`) to review before sending a candidate to the detector. [Candidate review](references/anti_ai_playbook.md#review-candidate)
 
 To sign in or switch accounts, have the agent open the relevant screen, hand it over for verification or account selection, and resume the task when you return control. BunnyScholar's web session and CLI key can be switched independently. [GPTZero sign-in and account switching](references/gptzero_browser_sop.md#sign-in-and-switch) · [BunnyScholar account switching](references/onboarding_guide.md#switch-accounts)
 

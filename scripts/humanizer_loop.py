@@ -46,7 +46,7 @@ DEFAULT_API_URL = "https://bunnyscholar.cn/api/open/humanizer"
 LOGIN_URL = "https://bunnyscholar.cn/"
 CONSOLE_URL = "https://bunnyscholar.cn/developer"
 BUNNYSCHOLAR_SKILL_URL = "https://bunnyscholar.cn/skills/bunnyscholar-api.md"
-SKILL_VERSION = "1.3.4"
+SKILL_VERSION = "1.3.5"
 SUPPORTED_HUMANIZER_LANGUAGES: Tuple[str, ...] = ("en", "zh_CN")
 SUPPORTED_PLATFORMS_BY_LANGUAGE: Dict[str, Tuple[str, ...]] = {
     "zh_CN": ("cnki", "wanfang", "weipu", "gezida", "daya", "turnitin"),
@@ -2365,6 +2365,27 @@ _SELF_ATTRIBUTION_RE = re.compile(
 PAIRED_QUOTES_RE = re.compile(r'"[^"\n]{1,400}"|\u201c[^\u201d\n]{1,400}\u201d')
 _FIRST_PERSON_COUNT_RE = re.compile(r"\b(?:I|me|my|myself|we|us|our|ours)\b", re.IGNORECASE)
 _SECOND_PERSON_COUNT_RE = re.compile(r"\b(?:you|your|yours)\b", re.IGNORECASE)
+_CONTRACTION_RE = re.compile(
+    r"\b(?:can|won|don|doesn|didn|isn|aren|wasn|weren|hasn|haven|hadn|shouldn|wouldn|couldn|mustn)['’]t\b"
+    r"|\b(?:it|that|there|here|what|who|he|she)['’]s\b"
+    r"|\b(?:they|we|you)['’](?:re|ve|ll|d)\b"
+    r"|\bI['’](?:m|ve|ll|d)\b",
+    re.IGNORECASE,
+)
+_FREQUENCY_BUCKETS: Tuple[Tuple[str, re.Pattern], ...] = (
+    ("hourly", re.compile(r"\b(?:hourly|every\s+hour|per\s+hour)\b|每小时", re.IGNORECASE)),
+    ("daily", re.compile(r"\b(?:daily|every\s+day|each\s+day|per\s+day|every\s+24\s+hours?|24[- ]hours?|24\s*h|twenty[- ]four\s+hours?)\b|每天|每日", re.IGNORECASE)),
+    ("weekly", re.compile(r"\b(?:weekly|every\s+week|each\s+week|per\s+week)\b|每周", re.IGNORECASE)),
+    ("monthly", re.compile(r"\b(?:monthly|every\s+month|each\s+month|per\s+month)\b|每月", re.IGNORECASE)),
+    ("yearly", re.compile(r"\b(?:yearly|annually|every\s+year|each\s+year|per\s+year)\b|每年", re.IGNORECASE)),
+)
+
+
+def _norm_quote(text: str) -> str:
+    """规范化引语文本（去首尾引号、统一撇号、压缩空白并转小写）。"""
+    s = text.strip().strip('"\u201c\u201d')
+    s = s.replace("\u2019", "'").replace("\u2018", "'")
+    return " ".join(s.lower().split())
 
 
 def compare_fidelity(source: str, candidate: str) -> List[Dict[str, Any]]:
@@ -2420,7 +2441,7 @@ def compare_fidelity(source: str, candidate: str) -> List[Dict[str, Any]]:
     cand_2p = len(_SECOND_PERSON_COUNT_RE.findall(cand_no_quotes))
 
     p1_drift = abs(cand_1p - src_1p) >= 3 or (src_1p == 0 and cand_1p >= 2) or (src_1p >= 2 and cand_1p == 0)
-    p2_drift = abs(cand_2p - src_2p) >= 3 or (src_2p == 0 and cand_2p >= 2) or (src_2p >= 2 and cand_2p == 0)
+    p2_drift = abs(cand_2p - src_2p) >= 3 or (src_2p == 0 and cand_2p >= 1) or (src_2p >= 2 and cand_2p == 0)
     if new_self or p1_drift or p2_drift:
         removed_p: List[str] = []
         added_p: List[str] = list(new_self)
@@ -2431,6 +2452,36 @@ def compare_fidelity(source: str, candidate: str) -> List[Dict[str, Any]]:
             removed_p.append(f"2nd-person:{src_2p}")
             added_p.append(f"2nd-person:{cand_2p}")
         differences.append({"kind": "perspective_shift", "removed": removed_p, "added": added_p})
+
+    # 4. 直接引语逐字保真检查
+    cand_norm_full = _norm_quote(cand_clean)
+    altered_quotes: List[str] = []
+    for q_match in PAIRED_QUOTES_RE.finditer(src_clean):
+        raw_q = q_match.group(0)
+        norm_q = _norm_quote(raw_q)
+        if len(norm_q.split()) >= 3 or len(norm_q) >= 12:
+            if norm_q not in cand_norm_full:
+                altered_quotes.append(raw_q)
+    if altered_quotes:
+        differences.append({"kind": "direct_quote_altered", "removed": altered_quotes, "added": []})
+
+    # 5. 正式稿新增缩写词告警
+    src_contractions = _CONTRACTION_RE.findall(src_no_quotes)
+    cand_contractions = _CONTRACTION_RE.findall(cand_no_quotes)
+    if not src_contractions and cand_contractions:
+        differences.append({
+            "kind": "contraction_added",
+            "removed": [],
+            "added": list(dict.fromkeys(cand_contractions)),
+        })
+
+    # 6. 无数字时间频率词篡改告警
+    src_freqs = [name for name, pat in _FREQUENCY_BUCKETS if pat.search(src_clean)]
+    cand_freqs = [name for name, pat in _FREQUENCY_BUCKETS if pat.search(cand_clean)]
+    added_freqs = [f for f in cand_freqs if f not in src_freqs]
+    removed_freqs = [f for f in src_freqs if f not in cand_freqs]
+    if added_freqs or (src_freqs and not cand_freqs):
+        differences.append({"kind": "frequency_shift", "removed": removed_freqs, "added": added_freqs})
 
     return differences
 
@@ -2595,7 +2646,7 @@ def run_humanize_batch(
         raise CliError(f"No paragraph items found in {label}.")
 
     # 预检全部段落文本结构与计费长度（20–500 计费字符）
-    validated_items: List[Tuple[int, str, int]] = []
+    validated_items: List[Tuple[int, str, int, Optional[List[str]]]] = []
     for idx, item in enumerate(items, start=1):
         if not isinstance(item, dict):
             raise CliError(f"Item #{idx} in {label} must be an object.")
@@ -2616,16 +2667,26 @@ def run_humanize_batch(
                 f"Paragraph {para_index} billable length is {billable} units, outside API required range "
                 f"[{HUMANIZER_MIN_BILLABLE}, {HUMANIZER_MAX_BILLABLE}]. {advice}"
             )
-        validated_items.append((para_index, src_text, billable))
+        raw_para_terms = item.get("personal_terms")
+        merged_terms: List[str] = list(personal_terms) if personal_terms else []
+        if raw_para_terms is not None:
+            if isinstance(raw_para_terms, list):
+                merged_terms.extend(str(t).strip() for t in raw_para_terms if str(t).strip())
+            elif isinstance(raw_para_terms, str):
+                merged_terms.extend(_parse_personal_terms(raw_para_terms) or [])
+            else:
+                raise CliError(f"Invalid 'personal_terms' in paragraph {para_index}: must be a list or comma-separated string.")
+        para_terms = list(dict.fromkeys(merged_terms)) or None
+        validated_items.append((para_index, src_text, billable, para_terms))
 
     if dry_run:
         total_billable = sum(item[2] for item in validated_items)
         est_cost = round((total_billable / 1000.0) * HUMANIZER_REF_UNIT_PRICE_CNY, 4)
         paragraphs: List[Dict[str, Any]] = []
-        for para_index, src_text, billable in validated_items:
+        for para_index, src_text, billable, para_terms in validated_items:
             paragraph: Dict[str, Any] = {"para_index": para_index, "billable_chars_estimated": billable}
-            if personal_terms:
-                paragraph["matched_personal_terms"] = _matching_personal_terms(src_text, personal_terms)
+            if para_terms:
+                paragraph["matched_personal_terms"] = _matching_personal_terms(src_text, para_terms)
             paragraphs.append(paragraph)
         preview: Dict[str, Any] = {
             "dry_run": True,
@@ -2717,7 +2778,7 @@ def run_humanize_batch(
             if isinstance(prev, dict) and isinstance(prev.get("para_index"), int):
                 resumed_by_para[prev["para_index"]] = prev
 
-    for para_index, src_text, billable in validated_items:
+    for para_index, src_text, billable, para_terms in validated_items:
         prev_entry = resumed_by_para.get(para_index)
         if (
             prev_entry is not None
@@ -2754,7 +2815,7 @@ def run_humanize_batch(
                     lock_path=resolved_lock,
                     timeout=timeout,
                     http_retries=http_retries,
-                    personal_terms=personal_terms,
+                    personal_terms=para_terms,
                     language=language,
                     platform_name=resolved_platform,
                 )
@@ -2773,7 +2834,7 @@ def run_humanize_batch(
                 issues = check_quality_gate(
                     src_text,
                     api_text,
-                    personal_terms=personal_terms,
+                    personal_terms=para_terms,
                     allow_first_person=allow_first_person,
                     max_word_len=max_word_len,
                 )
@@ -2823,8 +2884,8 @@ def run_humanize_batch(
             log_stderr(
                 f"Review paragraph {para_index}: possible meaning changes; see fidelity_warnings in the result."
             )
-        if personal_terms:
-            matched_terms = _matching_personal_terms(src_text, personal_terms)
+        if para_terms:
+            matched_terms = _matching_personal_terms(src_text, para_terms)
             kept_terms = set(_matching_personal_terms(last_text, matched_terms))
             missing_terms = [term for term in matched_terms if term not in kept_terms]
             result["matched_personal_terms"] = matched_terms
