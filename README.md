@@ -74,7 +74,7 @@ python scripts/humanizer_loop.py check-env --quick --summary
 
 | 你现在想做什么 | 直接复制这句发给 Agent |
 | :--- | :--- |
-| **一键省心（目标模式，可回滚）** | `用 bunnyscholar-gptzero-loop 优化这篇 Word 的表达自然度，目标在 GPTZero Basic Scan 达到 Human 过关（Mixed 一律视同 AI 风险一并压低，保留原意、术语和引文）。请保留原稿并每轮做快照以便随时回滚，最后交付修订副本和 GPTZero 原生 PDF 报告。` |
+| **一键省心（目标模式，可回滚）** | `用 bunnyscholar-gptzero-loop 优化这篇 Word 的表达自然度，目标在 GPTZero Basic Scan 达到 Human 过关（保留原意、术语和引文）。请保留原稿并每轮做快照以便随时回滚，最后交付修订副本和 GPTZero 原生 PDF 报告。` |
 | **改几段英文或中文** | `用 bunnyscholar-gptzero-loop 润色下面几段英文，目标 GPTZero。先列出建议保留的术语和直接引语，跑一次 --dry-run 估价；改完对照原意、引语和人称核对后再给我。` |
 | **局部迭代（省 GPTZero 额度）** | `用 bunnyscholar-gptzero-loop 只改这篇 Word 的第 4–6 段，冻结其他已过关段落。先用纯文本在 GPTZero Basic Scan 局部复测（若判 Mixed 或 AI Paraphrased 直接切 --dual-stage），过关后再做最小化引语/缩写微修。` |
 | **整篇 Word 定稿并附报告** | `请保留原稿，把选定段落写回 Word 副本并确认格式与高亮。只在最后做一次整篇 Basic Scan 终验，并导出 GPTZero 原生 PDF 报告一起交付。` |
