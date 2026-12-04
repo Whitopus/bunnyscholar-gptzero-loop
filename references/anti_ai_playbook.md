@@ -20,7 +20,7 @@ Word 文件可先用 `inspect --docx paper.docx` 查看段落索引、引文、�
 }
 ```
 
-输入过长时按自然语义切分，改写后合并到原 Word 段号；多段纯文本或邮件可直接用 `--text-file draft.txt --split-paragraphs` 一次性批处理（自动跳过 `Subject:`、称呼与落款签名，保留列表前缀并输出拼回后的 `assembled_text`），切忌先单测 1–2 段再整篇重跑造成重复计费。`--input` JSON 支持每段独立传入 `"personal_terms"`（与全局 `--personal-terms` 合并去重），无需手写循环脚本。`humanize` 保存 API 返回的文本与质量提示。`--allow-first-person` 适合原本就使用第一人称的文章或邮件，`--allow-quality-warnings` 保留提示并让可人工复核的批次正常完成。质量检查默认只评估当次结果，`--max-retries N` 用于显式选择额外改写尝试。`--dual-stage` 会启用两阶段改写（`needPlagiarismReduction=True`，同等计费字符），当 GPTZero 判为 `Mixed — AI Polished` 时建议直接切换 `--dual-stage`。
+输入过长时按自然语义切分，改写后合并到原 Word 段号；多段纯文本或邮件可直接用 `--text-file draft.txt --split-paragraphs` 一次性批处理（自动跳过 `Subject:`、称呼与落款签名，保留列表前缀并输出拼回后的 `assembled_text`），切忌先单测 1–2 段再整篇重跑造成重复计费。`--input` JSON 支持每段独立传入 `"personal_terms"`（与全局 `--personal-terms` 合并去重），无需手写循环脚本。`humanize` 保存 API 返回的文本与质量提示。`--allow-first-person` 适合原本就使用第一人称的文章或邮件，`--allow-quality-warnings` 保留提示并让可人工复核的批次正常完成。质量检查默认只评估当次结果，`--max-retries N` 用于显式选择额外改写尝试。`--dual-stage` 会启用两阶段改写（`needPlagiarismReduction=True`，同等计费字符），当 GPTZero 判为 `Mixed — AI Polished` 时建议直接切换 `--dual-stage`（实战中建议将 `Mixed` 率视同 AI 风险一并压低，勿因 `AI 0%` 但 `Mixed` 偏高而误判过关）。
 
 用 `apply --highlight-paras 6,7` 涂黄整段。要涂黄短语，在供 `apply` 读取的结果 JSON 里为相应段落加入 `"highlight_substrings": ["exact phrase"]`。仅在用户要求清理已有高亮时使用 `--clear-other-highlights`。常见样式和超链接可由脚本保留，改到包含链接、公式、复杂行内样式或引用的段落时，打开交付稿核对。
 

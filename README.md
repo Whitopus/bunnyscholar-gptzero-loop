@@ -74,11 +74,13 @@ python scripts/humanizer_loop.py check-env --quick --summary
 
 | 你现在想做什么 | 直接复制这句发给 Agent |
 | :--- | :--- |
-| **改几段英文或中文** | `用 bunnyscholar-gptzero-loop 改下面这段英文，目标 GPTZero，保留术语和引文。先给我候选文本。` |
-| **手上已有 GPTZero 报告** | `这是我的 GPTZero 截图。按标记定位 Word 正文，只改第 2 页对应的两段，另存 Word 并标黄。` |
-| **整篇 Word 修订并附报告** | `请保留原稿，先用已有报告选段。改完给我 Word 副本，只在最后用 PDF 做一次分页复测并导出 GPTZero PDF 报告。` |
-| **登录或换号** | `帮我切换 GPTZero 账号。请把浏览器准备到我可以选账号的位置，我登录好后，你接着对刚才那份 PDF 做复测。` |
-| **更新 Skill** | `请更新 bunnyscholar-gptzero-loop，告诉我更新前后的版本。` |
+| **一键省心（目标模式，可回滚）** | `用 bunnyscholar-gptzero-loop 优化这篇 Word 的表达自然度，目标在 GPTZero Basic Scan 达到 Human 过关（Mixed 一律视同 AI 风险一并压低，保留原意、术语和引文）。请保留原稿并每轮做快照以便随时回滚，最后交付修订副本和 GPTZero 原生 PDF 报告。` |
+| **改几段英文或中文** | `用 bunnyscholar-gptzero-loop 润色下面几段英文，目标 GPTZero。先列出建议保留的术语和直接引语，跑一次 --dry-run 估价；改完对照原意、引语和人称核对后再给我。` |
+| **局部迭代（省 GPTZero 额度）** | `用 bunnyscholar-gptzero-loop 只改这篇 Word 的第 4–6 段，冻结其他已过关段落。先用纯文本在 GPTZero Basic Scan 局部复测（若判 Mixed 或 AI Paraphrased 直接切 --dual-stage），过关后再做最小化引语/缩写微修。` |
+| **整篇 Word 定稿并附报告** | `请保留原稿，把选定段落写回 Word 副本并确认格式与高亮。只在最后做一次整篇 Basic Scan 终验，并导出 GPTZero 原生 PDF 报告一起交付。` |
+| **写给教授的邮件 / 申诉信** | `这是我要发给教授的英文邮件。先评估是否适合走 API，优先做克制润色（打破连续 I 开头、保持礼貌）；如要跑 API，自动跳过邮件头和签名并逐句核对主语与语气。` |
+| **登录或切换 GPTZero 账号** | `帮我登录或切换 GPTZero 账号（如遇人机验证直接开可见窗口交给我），我登好后你接着跑 Basic Scan 并导出原生 PDF 报告。` |
+| **更新 Skill** | `请更新 bunnyscholar-gptzero-loop，告诉我更新前后的版本和主要变化。` |
 
 <a id="cli-tools"></a>
 
