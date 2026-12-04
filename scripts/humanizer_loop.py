@@ -46,7 +46,7 @@ DEFAULT_API_URL = "https://bunnyscholar.cn/api/open/humanizer"
 LOGIN_URL = "https://bunnyscholar.cn/"
 CONSOLE_URL = "https://bunnyscholar.cn/developer"
 BUNNYSCHOLAR_SKILL_URL = "https://bunnyscholar.cn/skills/bunnyscholar-api.md"
-SKILL_VERSION = "1.4.1"
+SKILL_VERSION = "1.4.2"
 SUPPORTED_HUMANIZER_LANGUAGES: Tuple[str, ...] = ("en", "zh_CN")
 SUPPORTED_PLATFORMS_BY_LANGUAGE: Dict[str, Tuple[str, ...]] = {
     "zh_CN": ("cnki", "wanfang", "weipu", "gezida", "daya", "turnitin"),
@@ -2719,6 +2719,7 @@ def run_humanize_batch(
     dry_run: bool = False,
     resume: bool = False,
     split_paragraphs: bool = False,
+    auto_protect_citations: bool = True,
 ) -> Dict[str, Any]:
     """预检段落长度与语言/平台参数，并按需调用 API 与检查改写结果。
 
@@ -2784,7 +2785,7 @@ def run_humanize_batch(
         raise CliError(f"No paragraph items found in {label}.")
 
     # 预检全部段落文本结构与计费长度（20–500 计费字符）
-    validated_items: List[Tuple[int, str, int, Optional[List[str]]]] = []
+    validated_items: List[Tuple[int, str, int, Optional[List[str]], List[str]]] = []
     for idx, item in enumerate(items, start=1):
         if not isinstance(item, dict):
             raise CliError(f"Item #{idx} in {label} must be an object.")
@@ -2814,8 +2815,11 @@ def run_humanize_batch(
                 merged_terms.extend(_parse_personal_terms(raw_para_terms) or [])
             else:
                 raise CliError(f"Invalid 'personal_terms' in paragraph {para_index}: must be a list or comma-separated string.")
+        auto_cits = extract_author_citations_from_text(src_text) if auto_protect_citations else []
+        if auto_cits:
+            merged_terms.extend(auto_cits)
         para_terms = list(dict.fromkeys(merged_terms)) or None
-        validated_items.append((para_index, src_text, billable, para_terms))
+        validated_items.append((para_index, src_text, billable, para_terms, auto_cits))
 
     if dry_run:
         total_billable = sum(item[2] for item in validated_items)
@@ -2826,12 +2830,14 @@ def run_humanize_batch(
             else {}
         )
         paragraphs: List[Dict[str, Any]] = []
-        for para_index, src_text, billable, para_terms in validated_items:
+        for para_index, src_text, billable, para_terms, auto_cits in validated_items:
             paragraph: Dict[str, Any] = {"para_index": para_index, "billable_chars_estimated": billable}
             if split_paragraphs:
                 if prefix_by_para.get(para_index):
                     paragraph["prefix"] = prefix_by_para[para_index]
                 paragraph["text_preview"] = src_text[:80] + ("..." if len(src_text) > 80 else "")
+            if auto_cits:
+                paragraph["auto_protected_citations"] = auto_cits
             if para_terms:
                 paragraph["matched_personal_terms"] = _matching_personal_terms(src_text, para_terms)
             paragraphs.append(paragraph)
@@ -2925,7 +2931,7 @@ def run_humanize_batch(
             if isinstance(prev, dict) and isinstance(prev.get("para_index"), int):
                 resumed_by_para[prev["para_index"]] = prev
 
-    for para_index, src_text, billable, para_terms in validated_items:
+    for para_index, src_text, billable, para_terms, auto_cits in validated_items:
         prev_entry = resumed_by_para.get(para_index)
         if (
             prev_entry is not None
@@ -3031,6 +3037,8 @@ def run_humanize_batch(
             log_stderr(
                 f"Review paragraph {para_index}: possible meaning changes; see fidelity_warnings in the result."
             )
+        if auto_cits:
+            result["auto_protected_citations"] = auto_cits
         if para_terms:
             matched_terms = _matching_personal_terms(src_text, para_terms)
             kept_terms = set(_matching_personal_terms(last_text, matched_terms))
@@ -3343,6 +3351,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_hum.add_argument("--allow-first-person", action="store_true", help="Disable first-person pronoun check in quality gate.")
     p_hum.add_argument("--max-word-len", type=int, default=16, help="Max allowed alphabetical word length before garbled-word trigger (default: 16).")
     p_hum.add_argument("--disable-quality-gate", action="store_true", help="Skip quality-gate checks and retries.")
+    p_hum.add_argument(
+        "--no-auto-protect-citations",
+        action="store_true",
+        help="Do not automatically inject detected author-date/page citations into personal_terms.",
+    )
 
     p_review = subparsers.add_parser(
         "review-text",
@@ -3499,6 +3512,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 dry_run=args.dry_run,
                 resume=bool(args.resume),
                 split_paragraphs=bool(args.split_paragraphs),
+                auto_protect_citations=not bool(args.no_auto_protect_citations),
             )
             return 0
 

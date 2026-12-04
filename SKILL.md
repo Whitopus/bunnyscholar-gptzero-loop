@@ -3,7 +3,7 @@ name: bunnyscholar-gptzero-loop
 description: >-
   Use BunnyScholar's Humanizer API to refine Chinese or English academic phrasing, review GPTZero reports, verify factual fidelity, and apply reversible revisions to Word (.docx). Use for 学术润色、拟人化表达优化、表达自然度与 AI 检测报告复核 or reversible DOCX revisions.
 metadata:
-  version: "1.4.1"
+  version: "1.4.2"
   source: https://raw.githubusercontent.com/Whitopus/bunnyscholar-gptzero-loop/main/SKILL.md
   repo: https://github.com/Whitopus/bunnyscholar-gptzero-loop
 ---
@@ -27,7 +27,7 @@ Follow the user's text, language, target platform, scope, and deliverable. Use t
 
 - Inspect the selected text or supplied report yourself. Identify wording that must stay verbatim, wording worth keeping initially but open to later changes, and facts whose wording can vary. Start with a short list.
 - When the proposed choices matter and the user has left them open, agree on the required wording and the room for later changes in one short exchange before the first API rewrite. Continue local preparation in the meantime. If the user has settled or delegated those choices, proceed within that scope. If no wording needs special protection, proceed directly.
-- Pass the currently protected wording via `--personal-terms` (or `--personal-terms-file` on Windows PowerShell or when terms contain commas/curly apostrophes). Use `--dual-stage` (`needPlagiarismReduction=True`) when deeper sentence-structure revision is needed. When a comparable scan stalls or a candidate reads rigidly, use later authorized rounds to loosen optional wording in small steps. Allow equivalent phrases first and consider broader changes to sentence structure if warranted. Keep required wording, factual meaning, and citations. Review `missing_personal_terms` and compare each candidate with the source and the best acceptable version. Ask again only if a useful next step would change a requirement or exceed the authorized scope or budget. See the [iteration example](references/anti_ai_playbook.md#loosen-wording).
+- Pass the currently protected wording via `--personal-terms` (or `--personal-terms-file` on Windows PowerShell or when terms contain commas/curly apostrophes); detected author-date/page citations are also auto-injected into `personal_terms` by default (pass `--no-auto-protect-citations` to opt out). Use `--dual-stage` (`needPlagiarismReduction=True`) when deeper sentence-structure revision is needed. When a comparable scan stalls or a candidate reads rigidly, use later authorized rounds to loosen optional wording in small steps. Allow equivalent phrases first and consider broader changes to sentence structure if warranted. Keep required wording, factual meaning, and citations. Review `missing_personal_terms` and compare each candidate with the source and the best acceptable version. Ask again only if a useful next step would change a requirement or exceed the authorized scope or budget. See the [iteration example](references/anti_ai_playbook.md#loosen-wording).
 
 ## Help the user sign in or switch accounts
 
