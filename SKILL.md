@@ -10,7 +10,7 @@ metadata:
 
 # BunnyScholar × GPTZero
 
-Follow the user's text, language, target platform, scope, and deliverable. Use the CLI when it simplifies the work. A browser, Word/PDF tools, and a separately installed API skill are optional capabilities. The bundled CLI (`scripts/humanizer_loop.py`) uses only the Python 3.8+ standard library (zero third-party dependencies), keeps API keys strictly in the user's local `~/.env` or process environment, talks only to the configured BunnyScholar endpoint, and supports offline `--dry-run` checks.
+Follow the user's text, language, target platform, scope, and deliverable. Use the CLI when it simplifies the work. A browser, Word/PDF tools, and a separately installed API skill are optional capabilities. The bundled CLI (`scripts/humanizer_loop.py`) uses only the Python 3.8+ standard library (zero third-party dependencies), keeps API keys strictly in the user's local `~/.env` or process environment, talks only to the configured BunnyScholar endpoint, and supports offline `--dry-run` checks. Mechanical steps such as browser-based GPTZero scanning/PDF export can be delegated to a lightweight/fast subagent to isolate context; keep terminology selection, fidelity review, and surgical phrasing fixes on the primary model.
 
 ## Choose the shortest path that fits
 
