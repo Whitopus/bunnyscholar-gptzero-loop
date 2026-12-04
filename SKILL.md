@@ -3,7 +3,7 @@ name: bunnyscholar-gptzero-loop
 description: >-
   Use BunnyScholar's Humanizer API to refine Chinese or English academic phrasing, review GPTZero reports, verify factual fidelity, and apply reversible revisions to Word (.docx). Use for 学术润色、拟人化表达优化、表达自然度与 AI 检测报告复核 or reversible DOCX revisions.
 metadata:
-  version: "1.3.8"
+  version: "1.3.9"
   source: https://raw.githubusercontent.com/Whitopus/bunnyscholar-gptzero-loop/main/SKILL.md
   repo: https://github.com/Whitopus/bunnyscholar-gptzero-loop
 ---
@@ -42,4 +42,14 @@ Follow the user's text, language, target platform, scope, and deliverable. Use t
 - A live rewrite sends the selected text to BunnyScholar and can incur charges. After first-time setup, point the user to [usage and balance](https://bunnyscholar.cn/developer) and let them know they can [top up](https://bunnyscholar.cn/developer/recharge) if needed. For a larger batch, a local length estimate can help the user decide. An online scan sends content to the detector. Use the services within the requested scope and respect any budget or round limit.
 - Preserve the original API response as a candidate (test it as-is first; if GPTZero flags `Mixed — AI Polished` or `AI Paraphrased`, switch directly to `--dual-stage`). Before detector scoring, review each paragraph's `fidelity_warnings` for changed numbers, quantities with units, negations, qualifiers, `direct_quote_altered`, `contraction_added`, `frequency_shift`, `question_tone_shift`, `agency_action_shift`, and `perspective_shift` (including newly introduced second-person `you/your`). For a candidate from another source, `review-text` runs the same local check. Never blindly deliver a candidate with altered quotes, wrong frequency, flipped agency, or blunt tone; after an initial scan passes, apply minimal surgical fixes (only restoring quotes, expanding contractions, removing stray `you/your`, or fixing facts without altering sentence structure) and re-verify once with the final draft. Attribute detector scores to the exact version scanned. See the [candidate review example](references/anti_ai_playbook.md#review-candidate).
 
-Report the requested deliverables with relevant changes, any scans actually run, and the usage reported by the service when available. If the user wants a GPTZero report file, collect the native PDF report for the exact version scanned when the account offers it. See the [report export steps](references/gptzero_browser_sop.md#export-report). If there is no new measurement, say so. A newer Skill version can be mentioned when relevant and handled separately from the task. See [CLI examples](README.md#cli-tools).
+## Final delivery report (user-first)
+
+Write the final reply in plain, user-friendly language — avoid dumping internal JSON field names or forcing users to memorize CLI commands.
+
+- **Lightweight text-only tasks**: Present the candidate text clearly, call out 1–2 plain-language points worth double-checking (meaning, quotes, terms, or tone), and report the BunnyScholar cost.
+- **Full Word / detector-loop tasks**: Answer the user's five core questions concisely, bottom line first:
+  1. **Can I submit it? (Conclusion first)**: Give the pass/fail verdict and Before → After scores (`Human / Mixed / AI` percentages, highlighted sentence count, scan scope, and `Basic`/`Advanced` mode; if `Human 100%` still has faint light-yellow low-confidence sentences, reassure the user how they differ from high-AI sentences; if no new scan was run, say so clearly).
+  2. **Which files to submit?**: List the exact paths to the final Word/PDF deliverables and the native GPTZero PDF report (see [report export steps](references/gptzero_browser_sop.md#export-report)), and confirm the original manuscript was untouched.
+  3. **What changed & what should I double-check?**: State which paragraphs were revised vs. kept frozen, any minor surgical fixes already applied (quotes, contractions, stray second-person, facts), and any sentence the user should still glance over.
+  4. **What did it cost?**: Report BunnyScholar usage (billable chars & CNY) and GPTZero credits spent / remaining when visible.
+  5. **Can I undo if needed?**: Confirm the original file or snapshot version is saved so the user can simply ask to revert anytime. Mention a newer Skill version in one brief line at the end only when relevant. See [CLI examples](README.md#cli-tools).
