@@ -5,7 +5,7 @@
 
 # BunnyScholar × GPTZero Loop
 
-面向 AI Agent 的 Bunny学术（BunnyScholar）× GPTZero 学术润色与复核助手：段落改写、忠实度核对、报告导出、无损写回 Word
+一站式 BunnyScholar × GPTZero 学术润色闭环：全自动改写、引语与事实保真核对、原生报告导出、无损写回 Word
 
 [![MIT License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue)](#install)
@@ -134,6 +134,12 @@ python scripts/humanizer_loop.py self-update --apply
 - **没装 Word / LibreOffice**：纯文本改写、读取报告和 Word 段落修改都能正常使用，仅从 DOCX 导出 PDF 时需要导出工具。[Word 段落修订与复测](references/anti_ai_playbook.md)
 - **Agent 工作流总览**：想查看 Agent 如何按需选择最短路径，见 [SKILL.md](SKILL.md)。
 
+### ⚖️ 免责声明
+
+- **独立开源工具**：本项目为独立的本地辅助工具与工作流规范，与 BunnyScholar（Bunny学术）及 GPTZero 官方无任何隶属、合作或背书关系。
+- **内容与合规责任**：本工具仅协助语言表达润色、文本差异核对与文档格式处理。使用者应对最终文本的学术规范性、事实与引文准确性，以及是否符合所属院校、期刊或机构关于辅助工具使用的规定自行承担全部责任。
+- **第三方服务与费用**：接口可用性、计费规则及检测结果均由对应的第三方服务决定，本项目不对任何第三方输出、评分变化或服务变更作担保。所有 API 密钥仅保存在用户本地环境，因使用本工具产生的任何费用或后果由使用者自行承担，项目作者不承担连带责任。
+
 ---
 
 <a id="english"></a>
@@ -192,6 +198,12 @@ The result lists changes in numbers, quantities with units, negations, qualifier
 To sign in or switch accounts, have the agent open the relevant screen, hand it over for verification or account selection, and resume the task when you return control. BunnyScholar's web session and CLI key can be switched independently. [GPTZero sign-in and account switching](references/gptzero_browser_sop.md#sign-in-and-switch) · [BunnyScholar account switching](references/onboarding_guide.md#switch-accounts)
 
 To update, run `self-update` to compare versions, or `self-update --apply` to install. Git installs fast-forward and copied installs use one GitHub archive. Use `--repair` to reinstall the same version on a copied install.
+
+### ⚖️ Disclaimer
+
+- **Independent Open-Source Tool**: This repository is an independent local utility and workflow guide, not affiliated with, endorsed by, or officially connected to BunnyScholar or GPTZero.
+- **User Responsibility & Compliance**: This tool assists with phrasing refinement, local fidelity checks, and `.docx` formatting. Users remain solely responsible for verifying factual accuracy, citations, and compliance with their institution's, publisher's, or organization's policies.
+- **Third-Party Services & Liability**: API availability, billing, and detection outputs are governed by the respective third-party providers. No warranty is made regarding third-party results or score outcomes; all credentials stay in the user's local environment, and the authors assume no liability for service fees or downstream consequences.
 
 ## License
 
