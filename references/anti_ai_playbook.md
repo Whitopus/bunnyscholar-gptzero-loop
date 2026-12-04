@@ -46,9 +46,15 @@ python scripts/humanizer_loop.py humanize --text-file paragraph.txt --output res
 
 ## 候选稿送检前怎么核对
 
-`humanize` 在每段结果里附上 `fidelity_warnings`，除了数字、有单位的数值、否定词和限定词外，还会检查 `direct_quote_altered`（成对双引号引语被改字）、`contraction_added`（正式稿新增 `can't`/`don't` 等缩写）、`frequency_shift`（`daily` vs `weekly` 等无数字时间频率篡改）、`question_tone_shift`（礼貌问句降级为生硬祈使句）、`agency_action_shift`（过去动作变不定式教程）和 `perspective_shift`（自我归因新增或第一/二人称漂移，含正式稿新增 `you/your`）。例如 `0.2 V` 变成 `0.2 °C`、`Could you clarify how ...?` 变成 `Please tell me how to ...`，或 `raised concerns` 变成 `makes me uneasy` 都会标出提示。常见等义写法如 `twenty-four hours` 和 `24 h` 按同一数值和单位比较。提示只用于复核，不会自动重试。
+`humanize` 在每段结果里附上 `fidelity_warnings`，除了数字、有单位的数值、否定词和限定词外，还会检查 `direct_quote_altered`（成对双引号引语被改字）、`contraction_added`（正式稿新增 `can't`/`don't` 等缩写）、`frequency_shift`（`daily` vs `weekly` 等无数字时间频率篡改）、`question_tone_shift`（礼貌问句降级为生硬祈使句）、`agency_action_shift`（过去动作变不定式教程）、`perspective_shift`（自我归因新增或第一/二人称漂移，含正式稿新增 `you/your`）与 `surface_typos`（重复词、标点缺空格、不成对括号/引号）。例如 `0.2 V` 变成 `0.2 °C`、`Could you clarify how ...?` 变成 `Please tell me how to ...`，或 `raised concerns` 变成 `makes me uneasy` 都会标出提示。常见等义写法如 `twenty-four hours` 和 `24 h` 按同一数值和单位比较。提示只用于复核，不会自动重试。
 
-推荐采用「**先原样过测 → 极小粒度外科学微修 → 终稿一次复测**」范式：先将 API 原样结果送局部复测确认过关，再仅针对 `fidelity_warnings` 标出的引语、缩写、第二人称或频率词做极小粒度还原（不动句式骨架），最后随终稿一次性复测，避免为小瑕疵整段重跑浪费费用。致教授申诉信、审稿回复等高敏沟通文本优先建议克制人工润色（打破连续 `I` 堆叠）；若走 API，发现主语翻转或语气失礼绝不盲目交付。手上已有候选时，把同一段原文和候选各存一份 UTF-8 文本，即可离线核对。
+### 改完出现语病、拼写错或怪词偏离原意怎么办？（三级处置）
+
+1. **第 1 级（机械拼写 / 重复词 / 标点错）**：如 `the the`、缺空格、多余缩写或标点粘连，直接做最小化修复，无需整段重跑。
+2. **第 2 级（个别怪词 / 语法残句，但骨架能过检测）**：采用「**先原样过测 → 极小粒度外科学微修 → 终稿一次复测**」范式——只替换那 1–2 个别扭词或补全残句成分，**严禁把整句重写成华丽 AI 腔**（否则容易拉高 AI 率），随后随终稿一次性复测。
+3. **第 3 级（整段原意严重跑偏 / 怪词过多）**：绝不凑合交付，直接回退原稿或上一版可用候选，把关键短语加入 `--personal-terms` 单独重跑该段，或改用平实人工写法后直接送检。
+
+致教授申诉信、审稿回复等高敏沟通文本优先建议克制人工润色（打破连续 `I` 堆叠）；若走 API，发现主语翻转或语气失礼绝不盲目交付。手上已有候选时，把同一段原文和候选各存一份 UTF-8 文本，即可离线核对。
 
 ```sh
 python scripts/humanizer_loop.py review-text --source original.txt --candidate candidate.txt --split-paragraphs

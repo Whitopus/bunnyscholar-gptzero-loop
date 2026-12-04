@@ -97,13 +97,13 @@ python scripts/humanizer_loop.py humanize --text-file paragraph.txt --output res
 
 **保留关键词**。Agent 会先读原文，建议哪些词必须原样保留、哪些可以在复测停滞时逐步放开，再和你简短确认。你已经给了明确要求，或说「你定」，它就直接继续。手动用 CLI 时可传 `--personal-terms "VALORANT,Riot Games"`；在 Windows PowerShell 或术语含逗号/弯撇号 `’` 时推荐改用 `--personal-terms-file terms.json`。 [术语白名单用法](references/anti_ai_playbook.md#personal-terms) · [后续轮次示例](references/anti_ai_playbook.md#loosen-wording)
 
-**复测前核对**。改写结果按段提示数字、单位、否定和限定词的变化。Agent 先看这些变化会不会改掉原意，再判断是否送检。 [候选稿核对](references/anti_ai_playbook.md#review-candidate)
+**复测前核对**。改写结果按段提示数字、单位、否定、限定词、直接引语、缩写、频率词、问句/人称漂移与机械拼写/重复词。发现个别怪词或语法小错时，先保留句式骨架做极小粒度微修再复测；若整段偏离原意则直接回退或锁词重跑，绝不盲目交付。 [候选稿核对](references/anti_ai_playbook.md#review-candidate)
 
 | 命令 | 何时用 |
 | :--- | :--- |
 | `check-env --quick --summary` | 查看 Python、Key 来源与本地 API 说明。Agent 可省去 `--summary` 读取 JSON。 |
 | `setup-key` | 自动复用已有 Key，或在本地终端无回显录入（也支持 `--from-clipboard` 从剪贴板静默读取）并验证保存结果（默认写入 `~/.env`）。 |
-| `review-text --source original.txt --candidate candidate.txt` | 离线核对两份文本中的数字、单位、否定、限定词、直接引语、缩写、频率词及问句/人称视角漂移（多段文本可加 `--split-paragraphs` 逐段对比）。 |
+| `review-text --source original.txt --candidate candidate.txt` | 离线核对两份文本中的数字、单位、否定、限定词、直接引语、缩写、频率词、问句/人称漂移及拼写/重复词（多段文本可加 `--split-paragraphs` 逐段对比）。 |
 | `inspect --docx paper.docx` | 找正文段号、引文、高亮与硬分页。 |
 | `apply --docx paper.docx --humanized result.json --output-docx paper.revised.docx` | 按匹配的段号写入选定结果并另存副本（`--humanized` 支持别名 `--input`；自动拦截含图片或脚注/尾注的段落以防丢失）。 |
 | `snapshot --docx paper.docx` / `rollback --docx paper.docx --list` | 多轮修订时存档（`--note` 支持别名 `--label`）、查看或恢复版本。 |
@@ -187,7 +187,7 @@ English/GPTZero are the defaults. For multi-paragraph text or emails, pass `--te
 
 The agent reads the source first and identifies required wording and optional wording it can loosen if later scans stall. It asks about choices that matter unless you have already settled or delegated them. For direct CLI use, pass `--personal-terms "first term,second phrase"`. [Term preservation](references/anti_ai_playbook.md#personal-terms)
 
-The result lists changes in numbers, quantities with units, negations, qualifiers, direct quotes, contractions, frequencies, question tone, agency, and perspective (`fidelity_warnings`) to review before sending a candidate to the detector. [Candidate review](references/anti_ai_playbook.md#review-candidate)
+The result lists changes in numbers, quantities with units, negations, qualifiers, direct quotes, contractions, frequencies, question tone, agency, perspective, and surface typos (`fidelity_warnings`). Fix isolated typos or awkward words surgically without rewriting the whole sentence, or revert and lock terms if meaning drifted. [Candidate review](references/anti_ai_playbook.md#review-candidate)
 
 To sign in or switch accounts, have the agent open the relevant screen, hand it over for verification or account selection, and resume the task when you return control. BunnyScholar's web session and CLI key can be switched independently. [GPTZero sign-in and account switching](references/gptzero_browser_sop.md#sign-in-and-switch) · [BunnyScholar account switching](references/onboarding_guide.md#switch-accounts)
 

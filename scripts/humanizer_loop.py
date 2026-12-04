@@ -46,7 +46,7 @@ DEFAULT_API_URL = "https://bunnyscholar.cn/api/open/humanizer"
 LOGIN_URL = "https://bunnyscholar.cn/"
 CONSOLE_URL = "https://bunnyscholar.cn/developer"
 BUNNYSCHOLAR_SKILL_URL = "https://bunnyscholar.cn/skills/bunnyscholar-api.md"
-SKILL_VERSION = "1.3.9"
+SKILL_VERSION = "1.4.0"
 SUPPORTED_HUMANIZER_LANGUAGES: Tuple[str, ...] = ("en", "zh_CN")
 SUPPORTED_PLATFORMS_BY_LANGUAGE: Dict[str, Tuple[str, ...]] = {
     "zh_CN": ("cnki", "wanfang", "weipu", "gezida", "daya", "turnitin"),
@@ -1638,7 +1638,7 @@ def apply_humanized_to_docx(
             if had_existing_hl and not want_yellow and not sub_list:
                 warnings.append(
                     f"Paragraph {idx} had existing highlight(s) that were cleared during replacement; "
-                    "pass highlight_substrings to preserve specific phrases."
+                    "pass --highlight-paras or paragraph-level highlight_substrings to preserve highlights."
                 )
             _replace_paragraph_preserving_structure(
                 p_elem=p_elem,
@@ -2438,6 +2438,30 @@ _FREQUENCY_BUCKETS: Tuple[Tuple[str, re.Pattern], ...] = (
 )
 
 
+_REPEATED_WORD_RE = re.compile(r"\b([A-Za-z]{2,})\s+\1\b", re.IGNORECASE)
+_VALID_DOUBLED_WORDS = {"that", "had"}
+_MISSING_SPACE_PUNCT_RE = re.compile(r"[a-z][.,;:][A-Z]")
+_DOUBLE_PUNCT_RE = re.compile(r",,|;\.|;:|:\.|,\.")
+
+
+def _surface_typo_hits(text: str) -> List[str]:
+    """检测连续重复英文词、标点缺空格粘连、异常重复标点及不成对括号/引号。"""
+    cleaned = URL_RE.sub(" ", text)
+    hits: List[str] = []
+    for m in _REPEATED_WORD_RE.finditer(cleaned):
+        if m.group(1).lower() not in _VALID_DOUBLED_WORDS:
+            hits.append(f"repeated_word:{m.group(0)}")
+    for m in _MISSING_SPACE_PUNCT_RE.finditer(cleaned):
+        hits.append(f"missing_space:{m.group(0)}")
+    for m in _DOUBLE_PUNCT_RE.finditer(cleaned):
+        hits.append(f"double_punct:{m.group(0)}")
+    if cleaned.count('"') % 2 == 1:
+        hits.append("unbalanced_ascii_quotes")
+    if cleaned.count("(") != cleaned.count(")"):
+        hits.append("unbalanced_parentheses")
+    return list(dict.fromkeys(hits))
+
+
 def _norm_quote(text: str) -> str:
     """规范化引语文本（去首尾引号、统一撇号、压缩空白并转小写）。"""
     s = text.strip().strip('"\u201c\u201d')
@@ -2539,6 +2563,12 @@ def compare_fidelity(source: str, candidate: str) -> List[Dict[str, Any]]:
     removed_freqs = [f for f in src_freqs if f not in cand_freqs]
     if added_freqs or (src_freqs and not cand_freqs):
         differences.append({"kind": "frequency_shift", "removed": removed_freqs, "added": added_freqs})
+
+    # 7. 机械拼写、重复词与标点异常告警
+    src_typos = set(_surface_typo_hits(source))
+    cand_typos = [t for t in _surface_typo_hits(candidate) if t not in src_typos]
+    if cand_typos:
+        differences.append({"kind": "surface_typos", "removed": [], "added": cand_typos})
 
     return differences
 
