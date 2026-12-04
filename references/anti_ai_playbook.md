@@ -46,7 +46,7 @@ python scripts/humanizer_loop.py humanize --text-file paragraph.txt --output res
 
 ## 候选稿送检前怎么核对
 
-`humanize` 在每段结果里附上 `fidelity_warnings`，除了数字、有单位的数值、否定词和限定词外，还会检查 `direct_quote_altered`（成对双引号引语被改字）、`contraction_added`（正式稿新增 `can't`/`don't` 等缩写）、`frequency_shift`（`daily` vs `weekly` 等无数字时间频率篡改）、`question_tone_shift`（礼貌问句降级为生硬祈使句）、`agency_action_shift`（过去动作变不定式教程）、`perspective_shift`（自我归因新增或第一/二人称漂移，含正式稿新增 `you/your`）与 `surface_typos`（重复词、标点缺空格、不成对括号/引号）。例如 `0.2 V` 变成 `0.2 °C`、`Could you clarify how ...?` 变成 `Please tell me how to ...`，或 `raised concerns` 变成 `makes me uneasy` 都会标出提示。常见等义写法如 `twenty-four hours` 和 `24 h` 按同一数值和单位比较。提示只用于复核，不会自动重试。
+`humanize` 在每段结果里附上 `fidelity_warnings`，除了数字、有单位的数值、否定词和限定词外，还会检查 `direct_quote_altered`（成对双引号引语被改字）、`contraction_added`（正式稿新增 `can't`/`don't` 等缩写）、`frequency_shift`（`daily` vs `weekly` 等无数字时间频率篡改）、`question_tone_shift`（礼貌问句降级为生硬祈使句）、`agency_action_shift`（过去动作变不定式教程）、`perspective_shift`（自我归因新增或第一/二人称漂移，含正式稿新增 `you/your`）与 `surface_typos`（重复词、标点缺空格、不成对括号/引号）、`citation_altered`（覆盖 IEEE `[1]`、APA/Harvard `(Smith, 2020)`、MLA `(Smith 45)` 及中文 `（张三，2023）` 多格式文内引文）。例如 `0.2 V` 变成 `0.2 °C`、`Could you clarify how ...?` 变成 `Please tell me how to ...`，或 `raised concerns` 变成 `makes me uneasy` 都会标出提示。常见等义写法如 `twenty-four hours` 和 `24 h` 按同一数值和单位比较。提示只用于复核，不会自动重试。
 
 ### 改完出现语病、拼写错或怪词偏离原意怎么办？（三级处置）
 

@@ -46,7 +46,7 @@ DEFAULT_API_URL = "https://bunnyscholar.cn/api/open/humanizer"
 LOGIN_URL = "https://bunnyscholar.cn/"
 CONSOLE_URL = "https://bunnyscholar.cn/developer"
 BUNNYSCHOLAR_SKILL_URL = "https://bunnyscholar.cn/skills/bunnyscholar-api.md"
-SKILL_VERSION = "1.4.0"
+SKILL_VERSION = "1.4.1"
 SUPPORTED_HUMANIZER_LANGUAGES: Tuple[str, ...] = ("en", "zh_CN")
 SUPPORTED_PLATFORMS_BY_LANGUAGE: Dict[str, Tuple[str, ...]] = {
     "zh_CN": ("cnki", "wanfang", "weipu", "gezida", "daya", "turnitin"),
@@ -1078,6 +1078,34 @@ def extract_citations_from_text(text: str) -> Tuple[List[str], List[int]]:
     return tokens, numbers
 
 
+AUTHOR_CITATION_RE = re.compile(
+    # 1. APA / Harvard / Chicago 括号引文: (Smith, 2020), (Smith & Jones, 2021, p. 45), (Smith, 2020; Lee, 2021)
+    r"\([A-Z][A-Za-z'\u2019-]+(?:\s+(?:&|and)\s+[A-Z][A-Za-z'\u2019-]+|\s+et\s+al\.)?"
+    r",\s*(?:19|20)\d{2}[a-z]?(?:,\s*(?:pp?\.\s*)?\d+(?:\s*[-\u2013]\s*\d+)?)?"
+    r"(?:\s*;\s*[A-Z][A-Za-z'\u2019-]+(?:\s+(?:&|and)\s+[A-Z][A-Za-z'\u2019-]+|\s+et\s+al\.)?,\s*(?:19|20)\d{2}[a-z]?)*\)"
+    # 2. APA / Harvard 叙述型引文: Smith (2020), Broeder and Wentink (2022), Smith et al. (2022)
+    r"|\b[A-Z][A-Za-z'\u2019-]+(?:\s+(?:&|and)\s+[A-Z][A-Za-z'\u2019-]+|\s+et\s+al\.)?\s*\((?:19|20)\d{2}[a-z]?\)"
+    # 3. MLA 作者-页码引文: (Smith 45), (Smith and Jones 45-48), (Smith et al. 12)
+    r"|\([A-Z][A-Za-z'\u2019-]+(?:\s+(?:&|and)\s+[A-Z][A-Za-z'\u2019-]+|\s+et\s+al\.)?\s+\d{1,4}(?:\s*[-\u2013]\s*\d{1,4})?\)"
+    # 4. 中文作者-年份引文: （张三，2023）, （王明等, 2022）
+    r"|[（(][\u4e00-\u9fff]{2,8}(?:等)?\s*[,，]\s*(?:19|20)\d{2}[a-z]?[）)]"
+)
+
+
+def _norm_author_citation(cit: str) -> str:
+    """规范化非数字引文格式（统一全半角括号/逗号、& 与 and、压缩空白并转小写）。"""
+    s = cit.strip().replace("（", "(").replace("）", ")").replace("，", ",")
+    s = re.sub(r"\s*&\s*", " and ", s)
+    return " ".join(s.lower().split())
+
+
+def extract_author_citations_from_text(text: str) -> List[str]:
+    """提取 APA/Harvard/MLA/中文作者-年份等非数字文内引文，保持出现顺序去重。"""
+    cleaned = URL_RE.sub(" ", text)
+    hits = [m.group(0).strip() for m in AUTHOR_CITATION_RE.finditer(cleaned)]
+    return list(dict.fromkeys(hits))
+
+
 def detect_first_person_pronouns(text: str, ignore_quotes: bool = True) -> List[str]:
     """检测学术文本中的第一人称代词，自动过滤 URL、直接引语及 'Type I'/'I.' 等误判。"""
     cleaned = URL_RE.sub(" ", text)
@@ -1165,6 +1193,7 @@ def extract_paragraph_info(p_elem: ET.Element, para_index: int) -> Dict[str, Any
         highlight_coverage = "none"
 
     citation_tokens, citations = extract_citations_from_text(text)
+    author_citations = extract_author_citations_from_text(text)
     first_person = detect_first_person_pronouns(text)
     billing = compute_billable_chars(text)
     apply_blockers = find_apply_blockers(p_elem)
@@ -1197,6 +1226,7 @@ def extract_paragraph_info(p_elem: ET.Element, para_index: int) -> Dict[str, Any
         "highlight_coverage": highlight_coverage,
         "citation_tokens": citation_tokens,
         "citations": citations,
+        "author_citations": author_citations,
         "first_person_pronouns": first_person,
     }
 
@@ -1282,6 +1312,7 @@ def inspect_docx(docx_path: Path) -> Dict[str, Any]:
             "citations_non_decreasing": citations_non_decreasing,
             "citation_sequence": first_appearance_order,
             "all_citations_seen": sorted(seen),
+            "all_author_citations_seen": list(dict.fromkeys(c for p in paragraphs for c in p.get("author_citations", []))),
             "citation_anomalies": anomalies,
             "first_person_paras": [p["para_index"] for p in paragraphs if p["first_person_pronouns"]],
             "apply_blocked_paras": [
@@ -2066,12 +2097,18 @@ def check_quality_gate(
         unique_long = list(dict.fromkeys(long_words))
         issues.append(f"garbled_long_word:{','.join(unique_long)}")
 
-    # 3. 校验原段落中所有 [n] 引文序号在返回文本中完整保留
+    # 3. 校验原段落中 [n] 及 APA/MLA/中文作者-年份引文在返回文本中完整保留
     _, src_nums = extract_citations_from_text(source_text)
     _, ret_nums = extract_citations_from_text(returned_text)
     missing_nums = sorted(set(src_nums) - set(ret_nums))
     if missing_nums:
         issues.append(f"missing_citations:{missing_nums}")
+
+    src_auth = extract_author_citations_from_text(source_text)
+    ret_auth_norm = {_norm_author_citation(c) for c in extract_author_citations_from_text(returned_text)}
+    missing_auth = [c for c in src_auth if _norm_author_citation(c) not in ret_auth_norm]
+    if missing_auth:
+        issues.append(f"missing_author_citations:{missing_auth}")
 
     return issues
 
@@ -2569,6 +2606,20 @@ def compare_fidelity(source: str, candidate: str) -> List[Dict[str, Any]]:
     cand_typos = [t for t in _surface_typo_hits(candidate) if t not in src_typos]
     if cand_typos:
         differences.append({"kind": "surface_typos", "removed": [], "added": cand_typos})
+
+    # 8. 多格式文内引文（IEEE [n] / APA / MLA / 中文作者-年份）增减与篡改告警
+    _, src_cits = extract_citations_from_text(source)
+    _, cand_cits = extract_citations_from_text(candidate)
+    src_auth_cits = extract_author_citations_from_text(source)
+    cand_auth_cits = extract_author_citations_from_text(candidate)
+    src_auth_norm = {_norm_author_citation(c): c for c in src_auth_cits}
+    cand_auth_norm = {_norm_author_citation(c): c for c in cand_auth_cits}
+    removed_cits = [f"[{n}]" for n in dict.fromkeys(src_cits) if n not in set(cand_cits)]
+    added_cits = [f"[{n}]" for n in dict.fromkeys(cand_cits) if n not in set(src_cits)]
+    removed_cits.extend(orig for k, orig in src_auth_norm.items() if k not in cand_auth_norm)
+    added_cits.extend(orig for k, orig in cand_auth_norm.items() if k not in src_auth_norm)
+    if removed_cits or added_cits:
+        differences.append({"kind": "citation_altered", "removed": removed_cits, "added": added_cits})
 
     return differences
 
@@ -3213,7 +3264,7 @@ def build_parser() -> argparse.ArgumentParser:
     # 2. inspect
     p_inspect = subparsers.add_parser(
         "inspect",
-        help="Inspect a .docx file for paragraph stats, highlights, citations [1]..[N], and first-person pronouns.",
+        help="Inspect a .docx file for paragraph stats, highlights, citations ([1], APA, MLA, Chinese), and first-person pronouns.",
     )
     p_inspect.add_argument("--docx", required=True, help="Path to target .docx file.")
     p_inspect.add_argument("--output", default=None, help="Optional path to write UTF-8 JSON report.")
