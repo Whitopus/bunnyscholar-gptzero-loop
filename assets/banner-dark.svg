@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="248" viewBox="0 0 800 248" role="img" aria-labelledby="title desc">
+  <title id="title">BunnyScholar × GPTZero Loop</title>
+  <desc id="desc">学术润色与检测复核闭环 · 无损写回 Word</desc>
+  <defs>
+    <clipPath id="card-clip">
+      <rect x="0" y="0" width="800" height="248" rx="22" ry="22"/>
+    </clipPath>
+
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="52%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#111C33"/>
+    </linearGradient>
+
+    <radialGradient id="glow-indigo" cx="18%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glow-emerald" cx="84%" cy="86%" r="56%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.18"/>
+      <stop offset="60%" stop-color="#06B6D4" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="border-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#94A3B8" stop-opacity="0.42"/>
+      <stop offset="48%" stop-color="#60A5FA" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.38"/>
+    </linearGradient>
+
+    <linearGradient id="accent-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="55%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+
+    <linearGradient id="top-sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#93C5FD" stop-opacity="0.38"/>
+      <stop offset="70%" stop-color="#6EE7B7" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="panel-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.86"/>
+    </linearGradient>
+
+    <pattern id="dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94A3B8" fill-opacity="0.06"/>
+    </pattern>
+
+    <style>
+      .sans {
+        font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#card-clip)">
+    <!-- Base & ambient glows -->
+    <rect x="0" y="0" width="800" height="248" fill="url(#bg-grad)"/>
+    <rect x="0" y="0" width="800" height="248" fill="url(#glow-indigo)"/>
+    <rect x="0" y="0" width="800" height="248" fill="url(#glow-emerald)"/>
+    <rect x="0" y="0" width="800" height="248" fill="url(#dot-grid)"/>
+    <line x1="120" y1="1" x2="680" y2="1" stroke="url(#top-sheen)" stroke-width="1.5"/>
+
+    <!-- LEFT COLUMN: Brand & Identity -->
+    <!-- Eyebrow pill -->
+    <rect x="32" y="26" width="228" height="28" rx="14" fill="#1E293B" fill-opacity="0.78" stroke="#60A5FA" stroke-opacity="0.32" stroke-width="1"/>
+    <circle cx="48" cy="40" r="6" fill="#34D399" fill-opacity="0.18"/>
+    <circle cx="48" cy="40" r="3" fill="#34D399"/>
+    <text x="61" y="44.5" class="sans" font-size="13.5" font-weight="600" fill="#E2E8F0">Agent Skill · Closed Loop</text>
+
+    <!-- Main title -->
+    <text x="32" y="96" class="sans" font-size="26" font-weight="800" letter-spacing="-0.4" fill="#F8FAFC">BunnyScholar <tspan fill="url(#accent-grad)" font-weight="800">×</tspan> GPTZero <tspan font-weight="500" fill="#CBD5E1">Loop</tspan></text>
+
+    <!-- Bilingual subtitles -->
+    <text x="32" y="133" class="sans" font-size="15.5" font-weight="600" fill="#E2E8F0">学术润色与检测复核闭环 · 无损写回 Word</text>
+    <text x="32" y="159" class="sans" font-size="13.5" font-weight="400" fill="#94A3B8">Fidelity-first rewriting, citation lock &amp; snapshots</text>
+
+    <!-- Bottom feature pills -->
+    <rect x="32" y="186" width="114" height="32" rx="10" fill="#1E293B" fill-opacity="0.76" stroke="#94A3B8" stroke-opacity="0.24" stroke-width="1"/>
+    <text x="89" y="207" text-anchor="middle" class="sans" font-size="13.5" font-weight="600" fill="#E2E8F0">Zero-Dep CLI</text>
+
+    <rect x="156" y="186" width="118" height="32" rx="10" fill="#1E293B" fill-opacity="0.76" stroke="#94A3B8" stroke-opacity="0.24" stroke-width="1"/>
+    <text x="215" y="207" text-anchor="middle" class="sans" font-size="13.5" font-weight="600" fill="#E2E8F0">Citation Lock</text>
+
+    <rect x="284" y="186" width="102" height="32" rx="10" fill="#1E293B" fill-opacity="0.76" stroke="#94A3B8" stroke-opacity="0.24" stroke-width="1"/>
+    <text x="335" y="207" text-anchor="middle" class="sans" font-size="13.5" font-weight="600" fill="#E2E8F0">EN / 中文</text>
+
+    <!-- RIGHT COLUMN: Workflow Loop Card -->
+    <rect x="448" y="24" width="320" height="200" rx="16" fill="url(#panel-grad)" stroke="#94A3B8" stroke-opacity="0.24" stroke-width="1"/>
+
+    <!-- Card header -->
+    <g transform="translate(465, 37)" fill="none" stroke="#818CF8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.5 5.5A5.5 5.5 0 0 0 3.2 4.3L2 5.5"/>
+      <path d="M2 2.5v3h3"/>
+      <path d="M2.5 9.5a5.5 5.5 0 0 0 9.3 1.2L13 9.5"/>
+      <path d="M13 12.5v-3h-3"/>
+    </g>
+    <text x="488" y="50" class="sans" font-size="13.5" font-weight="600" fill="#E2E8F0">Workflow Loop</text>
+
+    <!-- Status badge -->
+    <rect x="626" y="32" width="124" height="26" rx="13" fill="#064E3B" fill-opacity="0.62" stroke="#34D399" stroke-opacity="0.45" stroke-width="1"/>
+    <circle cx="641" cy="45" r="3" fill="#34D399"/>
+    <text x="651" y="49.5" class="sans" font-size="13.5" font-weight="700" fill="#6EE7B7">Human 100%</text>
+
+    <!-- Header divider -->
+    <line x1="464" y1="68" x2="752" y2="68" stroke="#94A3B8" stroke-opacity="0.18" stroke-width="1"/>
+
+    <!-- Vertical flow connector behind icons -->
+    <line x1="485" y1="109" x2="485" y2="124" stroke="#64748B" stroke-opacity="0.55" stroke-width="1.4" stroke-dasharray="2 2"/>
+    <line x1="485" y1="155" x2="485" y2="170" stroke="#64748B" stroke-opacity="0.55" stroke-width="1.4" stroke-dasharray="2 2"/>
+
+    <!-- Step 1 -->
+    <rect x="464" y="78" width="288" height="38" rx="10" fill="#0F172A" fill-opacity="0.58" stroke="#94A3B8" stroke-opacity="0.16" stroke-width="1"/>
+    <rect x="473" y="85" width="24" height="24" rx="7" fill="#3B82F6" fill-opacity="0.20" stroke="#60A5FA" stroke-opacity="0.35" stroke-width="1"/>
+    <g transform="translate(478, 90)" fill="none" stroke="#93C5FD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.5 1.8l2.7 2.7L4.8 11.9 1.6 12.4l.5-3.2L9.5 1.8z"/>
+      <path d="M8.1 3.2l2.7 2.7"/>
+    </g>
+    <text x="506" y="102" class="sans" font-size="14" font-weight="700" fill="#F1F5F9">改写护词<tspan dx="10" font-size="13.5" font-weight="500" fill="#94A3B8">Rewrite &amp; Terms</tspan></text>
+
+    <!-- Step 2 -->
+    <rect x="464" y="124" width="288" height="38" rx="10" fill="#0F172A" fill-opacity="0.58" stroke="#94A3B8" stroke-opacity="0.16" stroke-width="1"/>
+    <rect x="473" y="131" width="24" height="24" rx="7" fill="#10B981" fill-opacity="0.20" stroke="#34D399" stroke-opacity="0.35" stroke-width="1"/>
+    <g transform="translate(478, 136)" fill="none" stroke="#6EE7B7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 1.4l4.8 1.9v3.6c0 3-2 5.4-4.8 6.4-2.8-1-4.8-3.4-4.8-6.4V3.3L7 1.4z"/>
+      <path d="M4.8 7.2l1.6 1.6 3.1-3.3"/>
+    </g>
+    <text x="506" y="148" class="sans" font-size="14" font-weight="700" fill="#F1F5F9">保真复测<tspan dx="10" font-size="13.5" font-weight="500" fill="#94A3B8">Fidelity &amp; Scan</tspan></text>
+
+    <!-- Step 3 -->
+    <rect x="464" y="170" width="288" height="38" rx="10" fill="#0F172A" fill-opacity="0.58" stroke="#94A3B8" stroke-opacity="0.16" stroke-width="1"/>
+    <rect x="473" y="177" width="24" height="24" rx="7" fill="#8B5CF6" fill-opacity="0.20" stroke="#A78BFA" stroke-opacity="0.35" stroke-width="1"/>
+    <g transform="translate(478, 182)" fill="none" stroke="#C4B5FD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.2 1.8h5l3.1 3.1v7.5a1 1 0 0 1-1 1H3.2a1 1 0 0 1-1-1V2.8a1 1 0 0 1 1-1z"/>
+      <path d="M8.2 1.8v3.1h3.1"/>
+      <path d="M4.6 8h4.8"/>
+      <path d="M4.6 10.6h3.2"/>
+    </g>
+    <text x="506" y="194" class="sans" font-size="14" font-weight="700" fill="#F1F5F9">无损写回<tspan dx="10" font-size="13.5" font-weight="500" fill="#94A3B8">Word &amp; PDF</tspan></text>
+  </g>
+
+  <!-- Crisp outer border -->
+  <rect x="0.75" y="0.75" width="798.5" height="246.5" rx="21.25" ry="21.25" fill="none" stroke="url(#border-grad)" stroke-width="1.5"/>
+</svg>

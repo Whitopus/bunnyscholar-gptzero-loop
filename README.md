@@ -1,9 +1,13 @@
 <a id="top"></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.png">
+  <img src="assets/banner-light.png" width="100%" alt="BunnyScholar × GPTZero Loop — 一站式学术润色与复核闭环">
+</picture>
+
 <div align="center">
 
 [简体中文](#简体中文) · [English](#english)
-
-# BunnyScholar × GPTZero Loop
 
 一站式 BunnyScholar × GPTZero 学术润色闭环：全自动改写、引语与事实保真核对、原生报告导出、无损写回 Word
 
