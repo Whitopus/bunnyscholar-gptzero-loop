@@ -12,7 +12,7 @@
 
 某些浏览器中，富文本框经自动填充后字数仍显示零。先聚焦输入框，再用宿主支持的粘贴或文本输入动作。上传路径以宿主浏览器的提示为准，只有上传工具需要文件暂存时才用 `export-pdf --stage-to`（支持传入目标目录或 `.pdf` 文件路径）。
 
-如果文件选择器没有打开，检查是否有试用推广盖在上传按钮上。关闭当前推广后再触发选择器。上传或扫描时 GPTZero 常默认先跑 `Advanced AI Scan`，额度用尽后会触发 `HTTP 429` 或限额弹窗——关闭弹窗后手动切换到 `Basic Scan` 即可继续。另外，登录态控制台有时只展示 `Advanced AI Scan` 卡片，但实际默认仍按 `Basic Scan`（1 credit/词）计费，可通过结果页 URL 中的 `?scanType=basic` 或导出菜单里的 `Basic Scan` 核对。
+如果文件选择器没有打开，检查是否有试用推广盖在上传按钮上。关闭当前推广后再触发选择器。上传或扫描时 GPTZero 常默认先跑 `Advanced AI Scan`，额度用尽后会触发 `HTTP 429` 或限额弹窗——关闭弹窗后手动切换到 `Basic Scan` 即可继续。另外，实测中登录态控制台首次直接点击扫描可能会实际触发 `Advanced` 并扣除额度；**点击扫描前务必先检查并切换至 `Basic Scan`**；若提交前确实没有切换入口导致误触，再切回 `Basic Scan` 复核，并在最终汇报中如实说明误触扣费情况。可通过结果页 URL 中的 `?scanType=basic` 或导出菜单里的 `Basic Scan` 核对。
 
 Codex 内置浏览器实测中，游客页提示文本至少 250 个字符，276 字符样例通过粘贴完成了 `Basic Scan`；不足 100 词时页面会提示结果可能不够准确，因此段落级纯文本 `Basic Scan` 仅作迭代方向参考，最终仍以整篇 PDF 终验为准。实际门槛以页面提示为准。若片段过短，可带上连贯的上下文，并说明分数覆盖的文本范围，或者依照已有报告分析。
 
@@ -41,10 +41,11 @@ Codex 内置浏览器实测中，游客页提示文本至少 250 个字符，276
 
 仅当客户端不擅长看截图时使用：GPTZero 结果页中的标黄/标绿句子渲染为 `span.scan-highlight.scan-highlight--detection`（`data-highlight-type="detection"`），颜色写在 inline style（AI 偏黄 `#E5B92F`，Human 偏绿 `#38966D`）。纯文本或 a11y 快照拿不到颜色，需用 `querySelectorAll('.scan-highlight--detection')` 配合 `getComputedStyle(el).backgroundColor` 提取标黄句原文。若遇 hCaptcha 拦在登录页前且无法接管已有 Chrome，立即停手交接给用户在自己浏览器操作并回传结果。
 
-## 桌面自动化 / Computer Use 回退（无内置浏览器工具时）
+## 桌面自动化 / Computer Use 回退（仅最后兜底备选）
 
-当宿主没有内置浏览器工具或 Playwright（例如 DeepSeek Harness 的「自动电脑操作」等桌面客户端）时，可改用 Computer Use 操作用户本机日常浏览器中已登录的 GPTZero 会话完成 `Basic Scan` 读分与 `Export → Download PDF` 归档：
+优先级：**内置浏览器 / Playwright CLI（首选） > 用户手工粘贴短文本自测（次选） > Computer Use（仅最后兜底备选，视觉点击较慢）**。当宿主没有内置浏览器工具或 Playwright（例如 DeepSeek Harness 的「自动电脑操作」等桌面客户端）且确需全自动操作时，可改用 Computer Use 操作用户本机日常浏览器中已登录的 GPTZero 会话完成 `Basic Scan` 读分与 `Export → Download PDF` 归档：
 
+- **剪贴板提速规则**：待测文本先由 CLI/shell 写入系统剪贴板（Windows `Set-Clipboard` / macOS `pbcopy`），Computer Use 仅执行「点输入框 → `Ctrl+A` / `Ctrl+V` → 点 Scan」，严禁用虚拟键盘逐字敲长文本。
 - **优先复用已有登录态**：在可见浏览器窗口中运行扫描与导出，降低风控触发概率；遇到登录、人机验证或付费弹窗时立即停手交还用户完成。
 - **严格边界**：
   - **禁止**用 Computer Use 在 Word 窗口里手工改写、复制粘贴或管理版本——文档解析、写回与快照必须走 `scripts/humanizer_loop.py`（`inspect` / `apply` / `snapshot` / `rollback`）。

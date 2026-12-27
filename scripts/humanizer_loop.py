@@ -46,7 +46,7 @@ DEFAULT_API_URL = "https://bunnyscholar.cn/api/open/humanizer"
 LOGIN_URL = "https://bunnyscholar.cn/"
 CONSOLE_URL = "https://bunnyscholar.cn/developer"
 BUNNYSCHOLAR_SKILL_URL = "https://bunnyscholar.cn/skills/bunnyscholar-api.md"
-SKILL_VERSION = "1.4.4"
+SKILL_VERSION = "1.4.5"
 SUPPORTED_HUMANIZER_LANGUAGES: Tuple[str, ...] = ("en", "zh_CN")
 SUPPORTED_PLATFORMS_BY_LANGUAGE: Dict[str, Tuple[str, ...]] = {
     "zh_CN": ("cnki", "wanfang", "weipu", "gezida", "daya", "turnitin"),
@@ -2696,6 +2696,23 @@ def _assemble_structured_text(blocks: Sequence[Dict[str, Any]], results_by_para:
     return "\n\n".join(parts)
 
 
+def _check_personal_terms_hygiene(user_terms: Sequence[str], auto_cits: Sequence[str]) -> List[str]:
+    """检查用户显式传入的 personal_terms 是否过载或包含整句/直接引语（不计入 auto_cits）。"""
+    warnings: List[str] = []
+    if len(user_terms) > 8:
+        warnings.append(
+            f"too_many_personal_terms:{len(user_terms)} "
+            "(keep to core proper nouns/acronyms; overloading often harms fluency or gets ignored)"
+        )
+    long_items = [t for t in user_terms if len(t.split()) >= 6 or len(t) > 40]
+    if long_items:
+        warnings.append(
+            f"long_sentence_in_personal_terms:{long_items} "
+            "(avoid locking full sentences or direct quotes in personal_terms; verify quotes via fidelity_warnings instead)"
+        )
+    return warnings
+
+
 def run_humanize_batch(
     input_path: Optional[Path],
     output_path: Optional[Path],
@@ -2785,7 +2802,7 @@ def run_humanize_batch(
         raise CliError(f"No paragraph items found in {label}.")
 
     # 预检全部段落文本结构与计费长度（20–500 计费字符）
-    validated_items: List[Tuple[int, str, int, Optional[List[str]], List[str]]] = []
+    validated_items: List[Tuple[int, str, int, Optional[List[str]], List[str], List[str]]] = []
     for idx, item in enumerate(items, start=1):
         if not isinstance(item, dict):
             raise CliError(f"Item #{idx} in {label} must be an object.")
@@ -2815,11 +2832,15 @@ def run_humanize_batch(
                 merged_terms.extend(_parse_personal_terms(raw_para_terms) or [])
             else:
                 raise CliError(f"Invalid 'personal_terms' in paragraph {para_index}: must be a list or comma-separated string.")
+        user_terms = list(dict.fromkeys(merged_terms))
         auto_cits = extract_author_citations_from_text(src_text) if auto_protect_citations else []
+        pt_warnings = _check_personal_terms_hygiene(user_terms, auto_cits)
+        if pt_warnings:
+            log_stderr(f"Warning: paragraph {para_index} personal_terms hygiene: {'; '.join(pt_warnings)}")
         if auto_cits:
             merged_terms.extend(auto_cits)
         para_terms = list(dict.fromkeys(merged_terms)) or None
-        validated_items.append((para_index, src_text, billable, para_terms, auto_cits))
+        validated_items.append((para_index, src_text, billable, para_terms, auto_cits, pt_warnings))
 
     if dry_run:
         total_billable = sum(item[2] for item in validated_items)
@@ -2830,7 +2851,7 @@ def run_humanize_batch(
             else {}
         )
         paragraphs: List[Dict[str, Any]] = []
-        for para_index, src_text, billable, para_terms, auto_cits in validated_items:
+        for para_index, src_text, billable, para_terms, auto_cits, pt_warnings in validated_items:
             paragraph: Dict[str, Any] = {"para_index": para_index, "billable_chars_estimated": billable}
             if split_paragraphs:
                 if prefix_by_para.get(para_index):
@@ -2838,6 +2859,8 @@ def run_humanize_batch(
                 paragraph["text_preview"] = src_text[:80] + ("..." if len(src_text) > 80 else "")
             if auto_cits:
                 paragraph["auto_protected_citations"] = auto_cits
+            if pt_warnings:
+                paragraph["personal_terms_warnings"] = pt_warnings
             if para_terms:
                 paragraph["matched_personal_terms"] = _matching_personal_terms(src_text, para_terms)
             paragraphs.append(paragraph)
@@ -2931,7 +2954,7 @@ def run_humanize_batch(
             if isinstance(prev, dict) and isinstance(prev.get("para_index"), int):
                 resumed_by_para[prev["para_index"]] = prev
 
-    for para_index, src_text, billable, para_terms, auto_cits in validated_items:
+    for para_index, src_text, billable, para_terms, auto_cits, pt_warnings in validated_items:
         prev_entry = resumed_by_para.get(para_index)
         if (
             prev_entry is not None
@@ -3039,6 +3062,8 @@ def run_humanize_batch(
             )
         if auto_cits:
             result["auto_protected_citations"] = auto_cits
+        if pt_warnings:
+            result["personal_terms_warnings"] = pt_warnings
         if para_terms:
             matched_terms = _matching_personal_terms(src_text, para_terms)
             kept_terms = set(_matching_personal_terms(last_text, matched_terms))
