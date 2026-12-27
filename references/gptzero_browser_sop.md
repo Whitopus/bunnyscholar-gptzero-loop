@@ -40,3 +40,13 @@ Codex 内置浏览器实测中，游客页提示文本至少 250 个字符，276
 ## 弱视觉 / 纯 DOM 提取（可选）
 
 仅当客户端不擅长看截图时使用：GPTZero 结果页中的标黄/标绿句子渲染为 `span.scan-highlight.scan-highlight--detection`（`data-highlight-type="detection"`），颜色写在 inline style（AI 偏黄 `#E5B92F`，Human 偏绿 `#38966D`）。纯文本或 a11y 快照拿不到颜色，需用 `querySelectorAll('.scan-highlight--detection')` 配合 `getComputedStyle(el).backgroundColor` 提取标黄句原文。若遇 hCaptcha 拦在登录页前且无法接管已有 Chrome，立即停手交接给用户在自己浏览器操作并回传结果。
+
+## 桌面自动化 / Computer Use 回退（无内置浏览器工具时）
+
+当宿主没有内置浏览器工具或 Playwright（例如 DeepSeek Harness 的「自动电脑操作」等桌面客户端）时，可改用 Computer Use 操作用户本机日常浏览器中已登录的 GPTZero 会话完成 `Basic Scan` 读分与 `Export → Download PDF` 归档：
+
+- **优先复用已有登录态**：在可见浏览器窗口中运行扫描与导出，降低风控触发概率；遇到登录、人机验证或付费弹窗时立即停手交还用户完成。
+- **严格边界**：
+  - **禁止**用 Computer Use 在 Word 窗口里手工改写、复制粘贴或管理版本——文档解析、写回与快照必须走 `scripts/humanizer_loop.py`（`inspect` / `apply` / `snapshot` / `rollback`）。
+  - **禁止**用 Computer Use 截屏查看或复制 BunnyScholar 控制台中的明文 API Key——密钥配置必须走本地 `setup-key`（隐藏输入）或 `~/.env`。
+- **报告归档**：导出 PDF 后检查系统 `Downloads` 目录的实际落盘文件，若原文件带 `.pdf` 导致出现 `.pdf.pdf`，清洗为单 `.pdf` 后缀再归档到交付目录。

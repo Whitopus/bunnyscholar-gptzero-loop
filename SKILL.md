@@ -3,14 +3,14 @@ name: bunnyscholar-gptzero-loop
 description: >-
   Use BunnyScholar's Humanizer API to refine Chinese or English academic phrasing, review GPTZero reports, verify factual fidelity, and apply reversible revisions to Word (.docx). Use for 学术润色、拟人化表达优化、表达自然度与 AI 检测报告复核 or reversible DOCX revisions.
 metadata:
-  version: "1.4.3"
+  version: "1.4.4"
   source: https://raw.githubusercontent.com/Whitopus/bunnyscholar-gptzero-loop/main/SKILL.md
   repo: https://github.com/Whitopus/bunnyscholar-gptzero-loop
 ---
 
 # BunnyScholar × GPTZero
 
-Follow the user's text, language, target platform, scope, and deliverable. Use the CLI when it simplifies the work. A browser, Word/PDF tools, and a separately installed API skill are optional capabilities. The bundled CLI (`scripts/humanizer_loop.py`) uses only the Python 3.8+ standard library (zero third-party dependencies), keeps API keys strictly in the user's local `~/.env` or process environment, talks only to the configured BunnyScholar endpoint, and supports offline `--dry-run` checks. Mechanical steps such as browser-based GPTZero scanning/PDF export can be delegated to a lightweight/fast subagent to isolate context; keep terminology selection, fidelity review, and surgical phrasing fixes on the primary model.
+Follow the user's text, language, target platform, scope, and deliverable. Use the CLI when it simplifies the work. A browser (or desktop automation / Computer Use fallback when no built-in browser tool exists), Word/PDF tools, and a separately installed API skill are optional capabilities. The bundled CLI (`scripts/humanizer_loop.py`) uses only the Python 3.8+ standard library (zero third-party dependencies), keeps API keys strictly in the user's local `~/.env` or process environment, talks only to the configured BunnyScholar endpoint, and supports offline `--dry-run` checks. Mechanical steps such as browser-based GPTZero scanning/PDF export can be delegated to a lightweight/fast subagent to isolate context; keep terminology selection, fidelity review, and surgical phrasing fixes on the primary model.
 
 ## Choose the shortest path that fits
 
@@ -34,6 +34,7 @@ Follow the user's text, language, target platform, scope, and deliverable. Use t
 - If the user asks to sign in or switch accounts, or the requested feature reaches a sign-in barrier, take the current browser as far as it can go. Reuse a suitable session and open the actual sign-in or account menu yourself when browser control is available. If user action is needed, hand off the ready tab and name the control or choice visible now, what signals completion, and what you will do next. With no browser access, provide the direct service link and the shortest manual step.
 - When the user says they are done, check the signed-in page in the same session, including any new tab opened by the site, and resume the original task. If the sign-in flow is still waiting for a user action, explain the specific step visible on screen. Ask for a screenshot or an existing report only when it can help resolve a remaining blocker.
 - For account switching, use the site's available account controls and keep the current work ready to resume. If a choice is missing, ask only what changes the next step, such as which service to switch or whether BunnyScholar API calls need the other account too. Verify the new session before scanning or changing settings. See the [BunnyScholar setup guide](references/onboarding_guide.md) and [GPTZero browser notes](references/gptzero_browser_sop.md).
+- **Desktop automation / Computer Use fallback**: If the host has no built-in browser tool or Playwright, it may use desktop automation (Computer Use) on the user's already signed-in browser strictly for GPTZero scanning, reading scores, and exporting the native PDF report (hand back control immediately for sign-in, CAPTCHAs, or payments). Never use Computer Use to edit Word documents manually (always use CLI `inspect` / `apply` / `snapshot`) or to screenshot/copy plaintext BunnyScholar API keys (always use `setup-key` or local `~/.env`).
 
 ## Using the services
 
